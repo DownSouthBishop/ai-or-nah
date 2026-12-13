@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { GroupsIcon, LearnIcon, PlayIcon, YouIcon } from './icons'
 
 export type Theme = 'ink' | 'hard' | 'paper'
 
 // Every screen root: flex column, gap 16, padding 28/20/24, themed via data-theme.
-export function Screen({ theme = 'ink', className = '', children }: { theme?: Theme; className?: string; children: ReactNode }) {
+export function Screen({ theme = 'ink', className = '', children, ...rest }: { theme?: Theme; className?: string; children: ReactNode } & HTMLAttributes<HTMLElement>) {
   return (
-    <main data-theme={theme} className={`flex flex-1 flex-col gap-4 bg-bg px-5 pt-7 pb-6 text-text ${className}`}>
+    <main data-theme={theme} {...rest} className={`flex flex-1 flex-col gap-4 bg-bg px-5 pt-7 pb-6 text-text ${className}`}>
       {children}
     </main>
   )

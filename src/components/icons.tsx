@@ -25,6 +25,8 @@ type P = SVGProps<SVGSVGElement> & { size?: number }
 export const ChevronLeft = (p: P) => <Icon {...p}><path d="M15 6l-6 6 6 6" /></Icon>
 export const ChevronRight = (p: P) => <Icon {...p}><path d="M9 6l6 6-6 6" /></Icon>
 export const PlayIcon = (p: P) => <Icon {...p}><path d="M7 5l12 7-12 7z" /></Icon>
+export const PauseIcon = (p: P) => <Icon {...p}><path d="M8 5v14M16 5v14" /></Icon>
+export const FlagIcon = (p: P) => <Icon {...p}><path d="M6 21V4h11l-2 4 2 4H6" /></Icon>
 export const GroupsIcon = (p: P) => (
   <Icon {...p}>
     <circle cx="9" cy="8" r="3" />

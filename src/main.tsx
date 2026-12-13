@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
 import { Screen, TabBar } from './components/layout'
 import DevComponents from './pages/DevComponents'
+import RoundPage from './pages/Round'
 import './index.css'
 
 // ponytail: localStorage flag until stage 1 gives us a real player row to check.
@@ -30,17 +31,38 @@ function Placeholder() {
   )
 }
 
+// Error boundary for every route: a crash shows a way out instead of a blank screen.
+function Crashed() {
+  return (
+    <Screen className="justify-center">
+      <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">That broke.</h1>
+      <p className="text-muted">Something went wrong on our side.</p>
+      <a href="/home" className="flex h-14 items-center justify-center rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">
+        Back to home
+      </a>
+    </Screen>
+  )
+}
+
 const PLACEHOLDER_ROUTES = [
-  '/play/first', '/play/daily', '/play/practice', '/first-done', '/home',
+  '/first-done', '/home',
   '/result/:sessionId', '/share/:sessionId', '/s/:token', '/groups', '/learn',
   '/you', '/you/plus', '/settings', '/parents', '/hard', '/admin/*',
 ]
 
 const router = createBrowserRouter([
-  { path: '/', element: <Root /> },
-  ...PLACEHOLDER_ROUTES.map((path) => ({ path, element: <Placeholder /> })),
-  { path: '/dev/components', element: <DevComponents /> },
-  { path: '*', element: <Navigate to="/" replace /> },
+  {
+    errorElement: <Crashed />,
+    children: [
+      { path: '/', element: <Root /> },
+      { path: '/play/first', element: <RoundPage key="first" kind="first" /> },
+      { path: '/play/daily', element: <RoundPage key="daily" kind="daily" /> },
+      { path: '/play/practice', element: <RoundPage key="practice" kind="practice" /> },
+      ...PLACEHOLDER_ROUTES.map((path) => ({ path, element: <Placeholder /> })),
+      { path: '/dev/components', element: <DevComponents /> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
 ])
 
 createRoot(document.getElementById('root')!).render(

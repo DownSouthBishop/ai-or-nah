@@ -6,6 +6,7 @@ import { FREE_PRACTICE_PER_DAY, localDate } from '../_shared/rules.ts'
 const Input = z.object({
   kind: z.enum(['first', 'daily', 'practice', 'friend']),
   token: z.string().regex(/^[A-Za-z0-9_-]{8,32}$/).optional(),
+  resume_session_id: z.string().uuid().optional(), // a refresh resumes the same unfinished session
 })
 
 const shuffle = <T>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(([, v]) => v)
@@ -42,7 +43,7 @@ async function pickPractice(uid: string, tz: string, plus: boolean): Promise<str
   return fresh.map((i) => i.id)
 }
 
-serve(Input, async ({ kind, token }, req) => {
+serve(Input, async ({ kind, token, resume_session_id }, req) => {
   const uid = await playerId(req)
   const player = must(await admin.from('players').select('tz, plus_until').eq('id', uid).single())
   const plus = !!player.plus_until && new Date(player.plus_until) > new Date()
@@ -53,7 +54,14 @@ serve(Input, async ({ kind, token }, req) => {
   let sourceSessionId: string | null = null
   let itemIds: string[] = []
 
-  if (kind === 'daily') {
+  const resumable = resume_session_id
+    ? must(await admin.from('sessions').select('id').eq('id', resume_session_id).eq('player_id', uid)
+        .eq('kind', kind).is('finished_at', null).maybeSingle())
+    : null
+
+  if (resumable && kind !== 'daily') {
+    sessionId = resumable.id
+  } else if (kind === 'daily') {
     const daily = must(await admin.from('daily_sets').select('id, number').eq('day', localDate(player.tz)).maybeSingle())
     if (!daily) throw new HttpError(404, 'no_daily')
     dailyId = daily.id
@@ -81,11 +89,16 @@ serve(Input, async ({ kind, token }, req) => {
   }
 
   if (!sessionId) {
-    const s = must(await admin.from('sessions').insert({
+    const ins = await admin.from('sessions').insert({
       player_id: uid, kind, daily_id: dailyId, source_session_id: sourceSessionId, total: itemIds.length,
-    }).select('id').single())
-    sessionId = s.id
-    must(await admin.from('session_items').insert(itemIds.map((item_id, i) => ({ session_id: sessionId, position: i + 1, item_id }))))
+    }).select('id').single()
+    if (ins.error && (ins.error as { code?: string }).code === '23505' && kind === 'daily') {
+      // Two tabs raced to start today's daily: use the session the other one created.
+      sessionId = must(await admin.from('sessions').select('id').eq('player_id', uid).eq('kind', 'daily').eq('daily_id', dailyId!).single()).id
+    } else {
+      sessionId = must(ins).id
+      must(await admin.from('session_items').insert(itemIds.map((item_id, i) => ({ session_id: sessionId, position: i + 1, item_id }))))
+    }
   }
 
   const order = must(await admin.from('session_items').select('item_id, position').eq('session_id', sessionId).order('position'))
