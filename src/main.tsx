@@ -1,10 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider, useLocation, useParams } from 'react-router'
 import { Screen, TabBar } from './components/layout'
 import DevComponents from './pages/DevComponents'
 import FirstDone from './pages/FirstDone'
+import Groups from './pages/Groups'
 import Home from './pages/Home'
+import Learn from './pages/Learn'
+import SharedLanding from './pages/SharedLanding'
+import You from './pages/You'
 import Result from './pages/Result'
 import RoundPage from './pages/Round'
 import Share from './pages/Share'
@@ -48,9 +52,13 @@ function Crashed() {
   )
 }
 
+function FriendRound() {
+  const { token } = useParams()
+  return <RoundPage key={token} kind="friend" token={token} />
+}
+
 const PLACEHOLDER_ROUTES = [
-  '/s/:token', '/groups', '/learn',
-  '/you', '/you/plus', '/settings', '/parents', '/hard', '/admin/*',
+  '/you/plus', '/settings', '/parents', '/hard', '/admin/*',
 ]
 
 const router = createBrowserRouter([
@@ -61,6 +69,12 @@ const router = createBrowserRouter([
       { path: '/play/first', element: <RoundPage key="first" kind="first" /> },
       { path: '/play/daily', element: <RoundPage key="daily" kind="daily" /> },
       { path: '/play/practice', element: <RoundPage key="practice" kind="practice" /> },
+      { path: '/play/revisit', element: <RoundPage key="revisit" kind="revisit" /> },
+      { path: '/play/friend/:token', element: <FriendRound /> },
+      { path: '/s/:token', element: <SharedLanding /> },
+      { path: '/groups', element: <Groups /> },
+      { path: '/learn', element: <Learn /> },
+      { path: '/you', element: <You /> },
       { path: '/first-done', element: <FirstDone /> },
       { path: '/home', element: <Home /> },
       { path: '/result/:sessionId', element: <Result /> },

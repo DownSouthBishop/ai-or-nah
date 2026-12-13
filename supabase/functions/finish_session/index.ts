@@ -7,7 +7,7 @@ const Input = z.object({ session_id: z.string().uuid() })
 
 serve(Input, async ({ session_id }, req) => {
   const uid = await playerId(req)
-  const session = must(await admin.from('sessions').select('id, kind, total, finished_at, daily_sets(number)')
+  const session = must(await admin.from('sessions').select('id, kind, total, finished_at, source_session_id, daily_sets(number)')
     .eq('id', session_id).eq('player_id', uid).maybeSingle())
   if (!session) throw new HttpError(404, 'session_not_found')
 
@@ -58,8 +58,17 @@ serve(Input, async ({ session_id }, req) => {
     if (url) teaser = { blur_url: url }
   }
 
+  // Friend rounds: the sharer's score for the head-to-head strip (first name only if they set one).
+  let opponent: { name: string; score: number; total: number } | null = null
+  if (session.kind === 'friend' && session.source_session_id) {
+    const src = must(await admin.from('sessions').select('score, total, players(display_name)').eq('id', session.source_session_id).single())
+    const name = (src.players as unknown as { display_name: string | null }).display_name?.trim().split(/\s+/)[0]
+    opponent = { name: name || 'Your friend', score: src.score ?? 0, total: src.total }
+  }
+
   return {
     kind: session.kind,
+    opponent,
     daily_number: (session.daily_sets as unknown as { number: number } | null)?.number ?? null,
     score,
     total: session.total,

@@ -76,6 +76,14 @@ export default function Result() {
         )}
       </div>
 
+      {result.opponent && (
+        <p className="rounded-[20px] bg-surface px-4 py-3 text-center font-display text-lg font-extrabold">
+          You <span className={result.score >= result.opponent.score ? 'text-ai' : ''}>{result.score}/{result.total}</span>
+          <span className="text-muted"> · </span>
+          {result.opponent.name} <span className={result.opponent.score > result.score ? 'text-ai' : ''}>{result.opponent.score}/{result.opponent.total}</span>
+        </p>
+      )}
+
       {rank.next_name && (
         <div className="h-2 overflow-hidden rounded bg-surface-2" role="progressbar" aria-label={`Progress to ${rank.next_name}`}
           aria-valuenow={rank.progress_pct} aria-valuemin={0} aria-valuemax={100}>
@@ -100,10 +108,17 @@ export default function Result() {
       )}
 
       <div className="mt-auto flex flex-col gap-3">
-        <Link to={`/share/${sessionId}`} state={{ result }}
-          className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[22px] font-extrabold text-bg">
-          Share my score
-        </Link>
+        {result.opponent ? (
+          <button type="button" onClick={sendRound} disabled={sending}
+            className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[22px] font-extrabold text-bg disabled:opacity-50">
+            Send yours back
+          </button>
+        ) : (
+          <Link to={`/share/${sessionId}`} state={{ result }}
+            className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[22px] font-extrabold text-bg">
+            Share my score
+          </Link>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={sendRound} disabled={sending}
             className="h-[52px] rounded-[18px] border border-line text-sm font-semibold disabled:opacity-50">Send this round</button>

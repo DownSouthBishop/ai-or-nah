@@ -41,7 +41,7 @@ async function call<T>(fn: string, body: object): Promise<T> {
 // ── Contracts (docs/BACKEND.md) ──────────────────────────────────────────
 export type ItemType = 'photo' | 'voice' | 'text'
 export type Question = 'ai_or_real' | 'scam_or_legit'
-export type RoundKind = 'first' | 'daily' | 'practice' | 'friend'
+export type RoundKind = 'first' | 'daily' | 'practice' | 'friend' | 'revisit'
 
 export interface RoundItem {
   id: string
@@ -87,7 +87,8 @@ export interface RankInfo {
 }
 
 export interface Finish {
-  kind: RoundKind | 'revisit' | 'parents'
+  kind: RoundKind | 'parents'
+  opponent: { name: string; score: number; total: number } | null
   daily_number: number | null
   score: number
   total: number
@@ -118,12 +119,51 @@ export const api = {
     call<Reveal>('submit_swipe', b),
   finishSession: (session_id: string) => call<Finish>('finish_session', { session_id }),
   createShare: (session_id: string) => call<Share>('create_share', { session_id }),
-  getHome: async () => {
-    await ensureSession()
-    const { data, error } = await supabase.rpc('get_home')
-    if (error) throw error
-    return data as Home
+  getHome: () => rpc<Home>('get_home'),
+  getProfile: () => call<Profile>('get_profile', {}),
+  getLearn: () => call<Learn>('get_learn', {}),
+  getGroups: (dailyId: string) => rpc<Group[]>('get_groups', { p_daily_id: dailyId }),
+  getBoard: (groupId: string | 'friends', dailyId: string) =>
+    groupId === 'friends'
+      ? rpc<BoardRow[]>('get_friends_board', { p_daily_id: dailyId })
+      : rpc<BoardRow[]>('get_leaderboard', { p_group_id: groupId, p_daily_id: dailyId }),
+  joinGroup: (code: string) => rpc<string>('join_group', { p_code: code }),
+  createGroup: async (name: string) => (await rpc<{ id: string; code: string }[]>('create_group', { p_name: name }))[0],
+  // Public: no sign-in, so a link preview or a signed-out friend can read it.
+  getShare: async (token: string) => {
+    const { data, error } = await supabase.functions.invoke('get_share', { body: { token } })
+    if (error) throw new ApiError('share_not_found', 404)
+    return data as SharedRound
   },
+}
+
+async function rpc<T>(fn: string, args?: object): Promise<T> {
+  await ensureSession()
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) throw new ApiError(error.message, 400)
+  return data as T
+}
+
+export interface SharedRound { sharer_name: string; score: number; total: number; daily_id: string | null; daily_number: number | null }
+export interface Group { id: string; name: string; code: string; rank: number | null; of: number | null }
+export interface BoardRow { rank: number; handle: string; score: number; is_me: boolean }
+
+export interface Profile {
+  handle: string
+  display_name: string | null
+  streak: number
+  best_streak: number
+  plus: boolean
+  dailies: number
+  accuracy: number | null
+  by_type: { type: ItemType; answered: number; pct: number | null }[]
+  rank: RankInfo
+}
+
+export interface Learn {
+  tells: ({ id: string; name: string; learned: false } | { id: string; name: string; learned: true; explanation: string; action_text: string; met: string[] })[]
+  calibration: { n: number; hit_rate: number | null; target: number }
+  revisit: number
 }
 
 export interface Share {

@@ -1,10 +1,11 @@
 // get_round: starts (or resumes) a session and returns its items WITHOUT answers,
 // tells, transcripts or annotations. Those only come back from submit_swipe.
 import { admin, HttpError, must, playerId, serve, signedUrls, z } from '../_shared/http.ts'
+import { revisitCandidates } from '../_shared/revisit.ts'
 import { FREE_PRACTICE_PER_DAY, localDate } from '../_shared/rules.ts'
 
 const Input = z.object({
-  kind: z.enum(['first', 'daily', 'practice', 'friend']),
+  kind: z.enum(['first', 'daily', 'practice', 'friend', 'revisit']),
   token: z.string().regex(/^[A-Za-z0-9_-]{8,32}$/).optional(),
   resume_session_id: z.string().uuid().optional(), // a refresh resumes the same unfinished session
 })
@@ -82,6 +83,9 @@ serve(Input, async ({ kind, token, resume_session_id }, req) => {
     dailyId = src.daily_id
     itemIds = must(await admin.from('session_items').select('item_id').eq('session_id', src.id).order('position'))
       .map((r) => r.item_id)
+  } else if (kind === 'revisit') {
+    itemIds = await revisitCandidates(uid)
+    if (!itemIds.length) throw new HttpError(404, 'nothing_to_revisit')
   } else if (kind === 'first') {
     itemIds = await pickFirst()
   } else {

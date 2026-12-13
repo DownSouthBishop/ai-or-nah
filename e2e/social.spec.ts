@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const SHOTS = process.env.SHOTS_DIR
+
+// The native share sheet blocks automation; without it the app falls back to copying.
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined })
+    Object.defineProperty(navigator, 'canShare', { value: undefined })
+  })
+})
+
+async function playFirst(page: Page) {
+  await page.goto('/play/first')
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: /^(AI|Scam)$/ }).first().click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+    await page.getByRole('button', { name: i === 2 ? /See my score/ : /^Next/ }).click()
+  }
+  await expect(page).toHaveURL(/\/first-done$/)
+}
+
+test('friend link: signed-out friend plays the same round and gets a head-to-head', async ({ page, browser }) => {
+  test.setTimeout(120_000)
+  await playFirst(page)
+  const sessionId = await page.evaluate(() => sessionStorage.getItem('aon_first_session'))
+  await page.goto(`/share/${sessionId}`)
+  await page.getByRole('button', { name: 'Copy link' }).click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  const path = new URL(link).pathname
+  expect(path).toMatch(/^\/s\//)
+
+  // A brand-new browser profile: no account, no storage.
+  const friendCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', timezoneId: 'UTC' })
+  const friend = await friendCtx.newPage()
+  await friend.goto(path)
+  await expect(friend.getByRole('heading', { name: /A friend got \d\/3\. Can you beat it\?/ })).toBeVisible()
+  if (SHOTS) await friend.screenshot({ path: `${SHOTS}/9-friend-landing.png` })
+  await friend.getByRole('link', { name: /Play now/ }).click()
+  await expect(friend.getByText('Friend round')).toBeVisible()
+  for (let i = 0; i < 3; i++) {
+    await friend.getByRole('button', { name: /^(AI|Scam|Nah|Legit)$/ }).first().click()
+    await expect(friend.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+    await friend.getByRole('button', { name: i === 2 ? /See my score/ : /^Next/ }).click()
+  }
+  await expect(friend).toHaveURL(/\/result\//)
+  await expect(friend.getByText(/You \d\/3 · Your friend \d\/3/)).toBeVisible()
+  await expect(friend.getByRole('button', { name: 'Send yours back' })).toBeVisible()
+  await friendCtx.close()
+})
+
+test('groups: create a group, a second player joins by code', async ({ page, browser }) => {
+  await page.goto('/groups')
+  await page.getByRole('button', { name: 'Start a group' }).click()
+  await page.getByPlaceholder('Dorm 4B').fill('Test Dorm')
+  await page.getByRole('button', { name: /Make it and share the code/ }).click()
+  await expect(page.getByRole('status')).toHaveText(/Code [A-Z0-9]{6} copied\./)
+  const code = (await page.getByRole('status').textContent())!.match(/Code ([A-Z0-9]{6})/)![1]
+  await expect(page.getByRole('tab', { name: 'Test Dorm', selected: true })).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/10-groups.png` })
+
+  const other = await (await browser.newContext({ baseURL: 'http://127.0.0.1:5173', timezoneId: 'UTC' })).newPage()
+  await other.goto('/groups')
+  await other.getByPlaceholder('DORM4B').fill(code.toLowerCase())
+  await other.getByRole('button', { name: 'Join' }).click()
+  await expect(other.getByRole('status')).toHaveText('You are in.')
+  await expect(other.getByRole('tab', { name: 'Test Dorm' })).toBeVisible()
+
+  await other.getByPlaceholder('DORM4B').fill('ZZZZZZ')
+  await other.getByRole('button', { name: 'Join' }).click()
+  await expect(other.getByRole('status')).toHaveText('No group with that code.')
+})
+
+test('learn and you: learned tells open a sheet, profile shows rank and stats', async ({ page }) => {
+  await playFirst(page)
+  await page.goto('/learn')
+  await expect(page.getByText(/\d+ of 12/)).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/11-learn.png` })
+  const chip = page.locator('ul button').first()
+  const name = await chip.textContent()
+  await chip.click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: name! })).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('Do this')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Answer a few more to see this.')).toBeVisible() // < 10 pretty-sure answers
+
+  await page.getByRole('link', { name: 'You' }).click()
+  await expect(page.getByRole('img', { name: 'Easy Mark badge' })).toBeVisible()
+  await expect(page.getByText('Day streak')).toBeVisible()
+  await expect(page.getByRole('img', { name: /Rank ladder/ })).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/12-you.png` })
+})

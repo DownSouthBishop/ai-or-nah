@@ -25,11 +25,13 @@ const ERRORS: Record<string, { title: string; body: string }> = {
   practice_limit: { title: 'That is today\'s practice.', body: 'Five practice rounds a day on the free plan. The daily resets at midnight.' },
   no_new_items: { title: 'You have seen them all.', body: 'New items land every day. Come back tomorrow.' },
   no_items: { title: 'Nothing to play yet.', body: 'We are still loading items. Try again soon.' },
+  nothing_to_revisit: { title: 'Nothing to revisit.', body: 'Revisits show up three days after a miss.' },
+  share_not_found: { title: 'That link has expired.', body: 'Ask your friend to send a new one, or play today\'s ten.' },
 }
 
 type Phase = 'loading' | 'answer' | 'submitting' | 'reveal' | 'finishing' | 'error'
 
-const storeKey = (kind: RoundKind) => `aon_round_${kind}`
+const storeKey = (kind: RoundKind, token = '') => `aon_round_${kind}${token}`
 const store = {
   get: (k: string) => { try { return sessionStorage.getItem(k) ?? undefined } catch { return undefined } },
   set: (k: string, v: string) => { try { sessionStorage.setItem(k, v) } catch { /* storage blocked */ } },
@@ -40,7 +42,7 @@ function preload(items: RoundItem[]) {
   for (const i of items) if (i.type === 'photo' && i.media_url) new Image().src = i.media_url
 }
 
-export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'> }) {
+export default function RoundPage({ kind, token }: { kind: RoundKind; token?: string }) {
   const navigate = useNavigate()
   const [round, setRound] = useState<Round | null>(null)
   const [index, setIndex] = useState(0)
@@ -56,28 +58,28 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
     setPhase('finishing')
     try {
       const result = await api.finishSession(r.session_id)
-      store.del(storeKey(kind))
+      store.del(storeKey(kind, token))
       try { localStorage.setItem('aon_returning', '1') } catch { /* storage blocked */ }
       if (kind === 'first') {
         store.set('aon_first_session', r.session_id)
         navigate('/first-done', { state: { result } })
-      } else if (kind === 'daily') {
+      } else if (kind === 'daily' || kind === 'friend') {
         navigate(`/result/${r.session_id}`, { state: { result } })
       } else {
-        navigate('/home', { state: { toast: `Practice: ${result.score} of ${result.total}.` } })
+        navigate(kind === 'revisit' ? '/learn' : '/home', { state: { toast: `${kind === 'revisit' ? 'Revisit' : 'Practice'}: ${result.score} of ${result.total}.` } })
       }
     } catch {
       setPhase('reveal')
       setToast('Could not save your score. Tap again.')
     }
-  }, [kind, navigate, setToast])
+  }, [kind, token, navigate, setToast])
 
   useEffect(() => {
     let cancelled = false
-    api.getRound(kind, { resume_session_id: store.get(storeKey(kind)) })
+    api.getRound(kind, { token, resume_session_id: store.get(storeKey(kind, token)) })
       .then((r) => {
         if (cancelled) return
-        store.set(storeKey(kind), r.session_id)
+        store.set(storeKey(kind, token), r.session_id)
         const next = r.items.findIndex((i) => !r.answered.includes(i.id))
         setRound(r)
         if (next === -1) {
@@ -98,7 +100,7 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
         setPhase('error')
       })
     return () => { cancelled = true }
-  }, [kind, navigate, finish])
+  }, [kind, token, navigate, finish])
 
   useEffect(() => { shownAt.current = performance.now() }, [index])
 
@@ -193,7 +195,7 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
             <div className="flex items-center justify-between">
               {first ? <Logomark size={32} /> : (
                 <span className="text-[13px] font-medium text-muted">
-                  {round.daily_number ? `Daily ${round.daily_number}` : 'Practice'}
+                  {round.daily_number ? `Daily ${round.daily_number}` : { friend: 'Friend round', revisit: 'Revisit' }[kind as string] ?? 'Practice'}
                 </span>
               )}
               <div className="flex items-center gap-2.5">

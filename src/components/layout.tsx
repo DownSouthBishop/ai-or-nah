@@ -26,7 +26,7 @@ export function useToast(initial = ''): [string, (msg: string) => void] {
 export function Toast({ message }: { message: string }) {
   return (
     <div role="status" aria-live="polite"
-      className={`fixed bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full bg-text px-4 py-2.5 text-sm font-semibold text-bg transition-opacity ${message ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      className={`fixed bottom-28 left-1/2 z-10 -translate-x-1/2 rounded-full bg-text px-4 py-2.5 text-sm font-semibold text-bg transition-opacity ${message ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       {message}
     </div>
   )
