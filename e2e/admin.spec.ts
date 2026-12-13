@@ -25,8 +25,16 @@ test.beforeAll(async () => {
   }
 })
 
+// Items reference their creator/reviewer, so they go first; a failed cleanup fails the run
+// instead of silently leaving admin accounts behind.
 test.afterAll(async () => {
-  for (const a of admins) await svc.auth.admin.deleteUser(a.id)
+  const ids = admins.map((a) => a.id)
+  const items = await svc.from('items').delete().or(`created_by.in.(${ids}),reviewed_by.in.(${ids})`)
+  if (items.error) throw items.error
+  for (const a of admins) {
+    const { error } = await svc.auth.admin.deleteUser(a.id)
+    if (error) throw error
+  }
 })
 
 // Signs the browser in as an admin by placing a real session where supabase-js keeps it.
