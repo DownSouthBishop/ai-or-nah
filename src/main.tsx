@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider, useLocation, useParams } from 'react-router'
-import { Screen, TabBar } from './components/layout'
+import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router'
+import { Screen } from './components/layout'
 import DevComponents from './pages/DevComponents'
 import FirstDone from './pages/FirstDone'
 import Groups from './pages/Groups'
@@ -27,20 +27,6 @@ function Root() {
     /* storage blocked: treat as first visit */
   }
   return <Navigate to={returning ? '/home' : '/play/first'} replace />
-}
-
-const TAB_ROUTES = ['/home', '/groups', '/learn', '/you']
-
-// Each route renders its own name until its stage builds the real screen.
-function Placeholder() {
-  const { pathname } = useLocation()
-  return (
-    <Screen>
-      <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">{pathname}</h1>
-      <p className="text-muted">Not built yet.</p>
-      {TAB_ROUTES.includes(pathname) && <TabBar />}
-    </Screen>
-  )
 }
 
 // Error boundary for every route: a crash shows a way out instead of a blank screen.
@@ -71,7 +57,8 @@ function NotYet() {
   )
 }
 
-const PLACEHOLDER_ROUTES = ['/admin/*']
+// Admin code is split out so players never download it.
+const adminPage = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default })
 
 const router = createBrowserRouter([
   {
@@ -96,7 +83,18 @@ const router = createBrowserRouter([
       { path: '/you/plus', element: <Plus /> },
       { path: '/settings', element: <Settings /> },
       { path: '/not-yet', element: <NotYet /> },
-      ...PLACEHOLDER_ROUTES.map((path) => ({ path, element: <Placeholder /> })),
+      {
+        path: '/admin',
+        lazy: adminPage(() => import('./pages/admin/AdminLayout')),
+        children: [
+          { index: true, element: <Navigate to="/admin/items" replace /> },
+          { path: 'items', lazy: adminPage(() => import('./pages/admin/Items')) },
+          { path: 'tells', lazy: adminPage(() => import('./pages/admin/Tells')) },
+          { path: 'daily', lazy: adminPage(() => import('./pages/admin/Daily')) },
+          { path: 'moderation', lazy: adminPage(() => import('./pages/admin/Moderation')) },
+          { path: 'stats', lazy: adminPage(() => import('./pages/admin/Stats')) },
+        ],
+      },
       { path: '/dev/components', element: <DevComponents /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

@@ -5,12 +5,25 @@ import { revisitCandidates } from '../_shared/revisit.ts'
 import { FREE_PRACTICE_PER_DAY, localDate } from '../_shared/rules.ts'
 
 const Input = z.object({
-  kind: z.enum(['first', 'daily', 'practice', 'friend', 'revisit']),
+  kind: z.enum(['first', 'daily', 'practice', 'friend', 'revisit', 'parents']),
   token: z.string().regex(/^[A-Za-z0-9_-]{8,32}$/).optional(),
   resume_session_id: z.string().uuid().optional(), // a refresh resumes the same unfinished session
 })
 
-const shuffle = <T>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(([, v]) => v)
+const MAX_SESSIONS_PER_DAY = 30
+
+// Salted, daily-rotating hash of network + browser, for spotting account farms.
+// The raw IP and user agent are never stored. The salt is a server secret.
+async function deviceHash(req: Request): Promise<string> {
+  const salt = Deno.env.get('DEVICE_SALT') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? ''
+  const ua = req.headers.get('user-agent') ?? ''
+  const day = new Date().toISOString().slice(0, 10)
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}|${day}|${ip}|${ua}`))
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+const shuffle =<T>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(([, v]) => v)
 
 // ponytail: loads all live items of a type into memory; fine to a few thousand, move to SQL after that.
 async function liveItems(type?: string) {
@@ -83,6 +96,12 @@ serve(Input, async ({ kind, token, resume_session_id }, req) => {
     dailyId = src.daily_id
     itemIds = must(await admin.from('session_items').select('item_id').eq('session_id', src.id).order('position'))
       .map((r) => r.item_id)
+  } else if (kind === 'parents') {
+    // Parents mode: 5 scam-or-legit voice and text items. Never touches rank or streak.
+    const pool = must(await admin.from('items').select('id').eq('status', 'live')
+      .eq('question', 'scam_or_legit').in('type', ['voice', 'text']))
+    itemIds = shuffle(pool).slice(0, 5).map((i) => i.id)
+    if (!itemIds.length) throw new HttpError(503, 'no_items')
   } else if (kind === 'revisit') {
     itemIds = await revisitCandidates(uid)
     if (!itemIds.length) throw new HttpError(404, 'nothing_to_revisit')
@@ -93,8 +112,14 @@ serve(Input, async ({ kind, token, resume_session_id }, req) => {
   }
 
   if (!sessionId) {
+    const dayAgo = new Date(Date.now() - 86_400_000).toISOString()
+    const { count: started } = await admin.from('sessions').select('id', { count: 'exact', head: true })
+      .eq('player_id', uid).gte('started_at', dayAgo)
+    if ((started ?? 0) >= MAX_SESSIONS_PER_DAY) throw new HttpError(429, 'too_many_rounds')
+
     const ins = await admin.from('sessions').insert({
       player_id: uid, kind, daily_id: dailyId, source_session_id: sourceSessionId, total: itemIds.length,
+      device_hash: await deviceHash(req),
     }).select('id').single()
     if (ins.error && (ins.error as { code?: string }).code === '23505' && kind === 'daily') {
       // Two tabs raced to start today's daily: use the session the other one created.

@@ -40,22 +40,54 @@ async function anonPlayer() {
   return c
 }
 
-run('backend security and flow', () => {
+run('backend security and flow', { timeout: 60_000 }, () => {
   let svc: SupabaseClient
   let p1: SupabaseClient
 
   beforeAll(async () => {
     svc = createClient(URL!, SERVICE!, opts)
-    // Fixture: verify all tells and publish every seed item with full provenance.
-    await svc.from('tells').update({ verified: true, evidence: { fixture: true } }).neq('slug', '')
-    const provenance = { source: 'test', generator: 'test', verified_by: 'test', license: 'test', consent: 'test', created_on: '2026-12-13' }
-    const { error } = await svc.from('items').update({ provenance, status: 'live' }).neq('caption', '')
-    if (error) throw error
     p1 = await anonPlayer()
+    const reviewer = (await p1.auth.getUser()).data.user!.id
+    // Fixture: verify all tells (with passing evidence) and publish every seed item the way a
+    // second admin would: full provenance, safety checklist, a reviewer who is not the creator.
+    const evidence = { test_set_size: 40, accuracy_with_tell: 82, accuracy_without_tell: 61, date: '2026-12-13' }
+    const tellRes = await svc.from('tells').update({ verified: true, evidence }).neq('slug', '')
+    if (tellRes.error) throw tellRes.error
+    const provenance = { source: 'test', generator: 'test', verified_by: 'test', license: 'test', consent: 'test', created_on: '2026-12-13' }
+    const { error } = await svc.from('items').update({ provenance, safety_checked: true, reviewed_by: reviewer, status: 'live' }).neq('caption', '')
+    if (error) throw error
+  })
+
+  it('a tell cannot be verified without evidence showing a real gap', async () => {
+    const weak = await svc.from('tells').insert({
+      slug: `weak-${Date.now()}`, name: 'x', explanation: 'x', action_text: 'x', verified: true,
+      evidence: { test_set_size: 40, accuracy_with_tell: 70, accuracy_without_tell: 65, date: '2026-12-13' },
+    })
+    expect(weak.error?.message).toMatch(/gap of at least/)
+  })
+
+  it('an item cannot go live without the safety checklist and a second admin', async () => {
+    const { data: tell } = await svc.from('tells').select('id').eq('verified', true).limit(1).single()
+    const prov = { source: 'a', generator: 'a', verified_by: 'a', license: 'a', consent: 'a', created_on: 'a' }
+    const base = { type: 'text', question: 'scam_or_legit', difficulty: 1, provenance: prov, status: 'live', tell_id: tell!.id }
+    expect((await svc.from('items').insert({ ...base, safety_checked: false })).error).not.toBeNull()
+    expect((await svc.from('items').insert({ ...base, safety_checked: true })).error).not.toBeNull() // no reviewer
+  })
+
+  it('players cannot reach admin data, secrets or scoring jobs', async () => {
+    for (const table of ['hard_levels', 'hard_attempts', 'admin_audit', 'item_consensus', 'admin_alerts', 'app_config']) {
+      const { data } = await p1.from(table).select('*')
+      expect(data ?? [], table).toEqual([])
+    }
+    for (const fn of ['admin_stats', 'crowd_vs_detector', 'dataset_export']) {
+      expect((await p1.rpc(fn)).error, fn).not.toBeNull()
+    }
+    expect((await p1.rpc('recompute_stats')).error).not.toBeNull()
+    expect((await p1.rpc('set_detector_scores', { p_rows: [] })).error).not.toBeNull()
   })
 
   it('blocks going live without provenance or with an unverified tell', async () => {
-    const { data: tell } = await svc.from('tells').insert({ slug: 'unverified-x', name: 'x', explanation: 'x', action_text: 'x' }).select('id').single()
+    const { data: tell } = await svc.from('tells').insert({ slug: `unverified-${Date.now()}`, name: 'x', explanation: 'x', action_text: 'x' }).select('id').single()
     const noProv = await svc.from('items').insert({ type: 'text', question: 'scam_or_legit', difficulty: 1, provenance: {}, status: 'live', tell_id: tell!.id })
     expect(noProv.error).not.toBeNull()
     const prov = { source: 'a', generator: 'a', verified_by: 'a', license: 'a', consent: 'a', created_on: 'a' }

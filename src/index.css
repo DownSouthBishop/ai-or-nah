@@ -99,6 +99,12 @@ body {
   }
 }
 
+/* The admin console is a dense desktop layout, not the phone column. */
+body.admin #root {
+  max-width: none;
+  border: 0;
+}
+
 :focus-visible {
   outline: 2px solid var(--ai);
   outline-offset: 2px;
