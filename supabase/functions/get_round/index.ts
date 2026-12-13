@@ -1,0 +1,114 @@
+// get_round: starts (or resumes) a session and returns its items WITHOUT answers,
+// tells, transcripts or annotations. Those only come back from submit_swipe.
+import { admin, HttpError, must, playerId, serve, signedUrls, z } from '../_shared/http.ts'
+import { FREE_PRACTICE_PER_DAY, localDate } from '../_shared/rules.ts'
+
+const Input = z.object({
+  kind: z.enum(['first', 'daily', 'practice', 'friend']),
+  token: z.string().regex(/^[A-Za-z0-9_-]{8,32}$/).optional(),
+})
+
+const shuffle = <T>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(([, v]) => v)
+
+// ponytail: loads all live items of a type into memory; fine to a few thousand, move to SQL after that.
+async function liveItems(type?: string) {
+  let q = admin.from('items').select('id, type, difficulty').eq('status', 'live')
+  if (type) q = q.eq('type', type)
+  return must(await q)
+}
+
+async function pickFirst(): Promise<string[]> {
+  const out: string[] = []
+  for (const [type, target] of [['photo', 1], ['voice', 2], ['text', 2]] as const) {
+    const pool = shuffle(await liveItems(type)).sort((a, b) => Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target))
+    if (!pool.length) throw new HttpError(503, 'no_items')
+    out.push(pool[0].id)
+  }
+  return out
+}
+
+async function pickPractice(uid: string, tz: string, plus: boolean): Promise<string[]> {
+  if (!plus) {
+    const since = new Date(Date.now() - 48 * 3600_000).toISOString()
+    const recent = must(await admin.from('sessions').select('started_at').eq('player_id', uid).eq('kind', 'practice').gte('started_at', since))
+    const today = localDate(tz)
+    if (recent.filter((s) => localDate(tz, new Date(s.started_at)) === today).length >= FREE_PRACTICE_PER_DAY) {
+      throw new HttpError(429, 'practice_limit')
+    }
+  }
+  const seen = new Set(must(await admin.from('swipes').select('item_id').eq('player_id', uid)).map((s) => s.item_id))
+  const fresh = shuffle((await liveItems()).filter((i) => !seen.has(i.id))).slice(0, 5)
+  if (!fresh.length) throw new HttpError(404, 'no_new_items')
+  return fresh.map((i) => i.id)
+}
+
+serve(Input, async ({ kind, token }, req) => {
+  const uid = await playerId(req)
+  const player = must(await admin.from('players').select('tz, plus_until').eq('id', uid).single())
+  const plus = !!player.plus_until && new Date(player.plus_until) > new Date()
+
+  let sessionId: string | null = null
+  let dailyId: string | null = null
+  let dailyNumber: number | null = null
+  let sourceSessionId: string | null = null
+  let itemIds: string[] = []
+
+  if (kind === 'daily') {
+    const daily = must(await admin.from('daily_sets').select('id, number').eq('day', localDate(player.tz)).maybeSingle())
+    if (!daily) throw new HttpError(404, 'no_daily')
+    dailyId = daily.id
+    dailyNumber = daily.number
+    const existing = must(await admin.from('sessions').select('id, finished_at')
+      .eq('player_id', uid).eq('kind', 'daily').eq('daily_id', daily.id).maybeSingle())
+    if (existing?.finished_at) throw new HttpError(409, 'already_finished', { session_id: existing.id })
+    sessionId = existing?.id ?? null
+    if (!sessionId) {
+      itemIds = must(await admin.from('daily_set_items').select('item_id').eq('daily_id', daily.id).order('position'))
+        .map((r) => r.item_id)
+    }
+  } else if (kind === 'friend') {
+    if (!token) throw new HttpError(400, 'bad_input')
+    const src = must(await admin.from('sessions').select('id, daily_id, finished_at').eq('share_token', token).maybeSingle())
+    if (!src?.finished_at) throw new HttpError(404, 'share_not_found')
+    sourceSessionId = src.id
+    dailyId = src.daily_id
+    itemIds = must(await admin.from('session_items').select('item_id').eq('session_id', src.id).order('position'))
+      .map((r) => r.item_id)
+  } else if (kind === 'first') {
+    itemIds = await pickFirst()
+  } else {
+    itemIds = await pickPractice(uid, player.tz, plus)
+  }
+
+  if (!sessionId) {
+    const s = must(await admin.from('sessions').insert({
+      player_id: uid, kind, daily_id: dailyId, source_session_id: sourceSessionId, total: itemIds.length,
+    }).select('id').single())
+    sessionId = s.id
+    must(await admin.from('session_items').insert(itemIds.map((item_id, i) => ({ session_id: sessionId, position: i + 1, item_id }))))
+  }
+
+  const order = must(await admin.from('session_items').select('item_id, position').eq('session_id', sessionId).order('position'))
+  // Explicit column list: answers, tells, transcripts and annotations are never selected here.
+  const items = must(await admin.from('items').select('id, type, question, media_path, text_body, caption, duration_ms')
+    .in('id', order.map((o) => o.item_id)))
+  const answered = must(await admin.from('swipes').select('item_id').eq('session_id', sessionId)).map((s) => s.item_id)
+  const urls = await signedUrls(items.map((i) => i.media_path))
+  const byId = new Map(items.map((i) => [i.id, i]))
+
+  return {
+    session_id: sessionId,
+    kind,
+    daily_number: dailyNumber,
+    total: order.length,
+    answered,
+    items: order.map(({ item_id, position }) => {
+      const i = byId.get(item_id)!
+      return {
+        id: i.id, type: i.type, question: i.question, position,
+        media_url: i.media_path ? urls.get(i.media_path) ?? null : null,
+        text_body: i.text_body, caption: i.caption, duration_ms: i.duration_ms,
+      }
+    }),
+  }
+})

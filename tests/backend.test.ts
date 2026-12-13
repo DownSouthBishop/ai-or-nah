@@ -1,0 +1,171 @@
+// Integration tests against a Supabase stack: the local one (`supabase start`), or any project
+// given via SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY. They MUTATE data
+// (publish seed items, create players), so never point them at a project with real players.
+// They prove the spec's security guarantees: answers never reach the client before a swipe,
+// anonymous players can't read content tables, submit_swipe is idempotent, shares hide answers.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { execSync } from 'node:child_process'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+// Local stack keys come from `supabase status`; if nothing is configured, the suite is skipped.
+function localEnv(): Record<string, string> {
+  try {
+    return JSON.parse(execSync('supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+  } catch {
+    return {}
+  }
+}
+const env = process.env.SUPABASE_URL ? {} : localEnv()
+const URL = process.env.SUPABASE_URL ?? env.API_URL
+const ANON = process.env.SUPABASE_ANON_KEY ?? env.ANON_KEY ?? env.PUBLISHABLE_KEY
+const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY ?? env.SERVICE_ROLE_KEY ?? env.SECRET_KEY
+const run = URL && ANON && SERVICE ? describe : describe.skip
+
+const opts = { auth: { persistSession: false, autoRefreshToken: false } }
+const SECRET_KEYS = ['correct_answer', 'tell', 'tells', 'transcript', 'tell_annotation', 'answer']
+
+async function call(client: SupabaseClient, fn: string, body: object) {
+  const { data, error } = await client.functions.invoke(fn, { body })
+  if (error) {
+    const ctx = (error as { context?: Response }).context
+    throw new Error(`${fn} failed: ${ctx ? await ctx.text() : error.message}`)
+  }
+  return data
+}
+
+async function anonPlayer() {
+  const c = createClient(URL!, ANON!, opts)
+  const { error } = await c.auth.signInAnonymously()
+  if (error) throw error
+  return c
+}
+
+run('backend security and flow', () => {
+  let svc: SupabaseClient
+  let p1: SupabaseClient
+
+  beforeAll(async () => {
+    svc = createClient(URL!, SERVICE!, opts)
+    // Fixture: verify all tells and publish every seed item with full provenance.
+    await svc.from('tells').update({ verified: true, evidence: { fixture: true } }).neq('slug', '')
+    const provenance = { source: 'test', generator: 'test', verified_by: 'test', license: 'test', consent: 'test', created_on: '2026-12-13' }
+    const { error } = await svc.from('items').update({ provenance, status: 'live' }).neq('caption', '')
+    if (error) throw error
+    p1 = await anonPlayer()
+  })
+
+  it('blocks going live without provenance or with an unverified tell', async () => {
+    const { data: tell } = await svc.from('tells').insert({ slug: 'unverified-x', name: 'x', explanation: 'x', action_text: 'x' }).select('id').single()
+    const noProv = await svc.from('items').insert({ type: 'text', question: 'scam_or_legit', difficulty: 1, provenance: {}, status: 'live', tell_id: tell!.id })
+    expect(noProv.error).not.toBeNull()
+    const prov = { source: 'a', generator: 'a', verified_by: 'a', license: 'a', consent: 'a', created_on: 'a' }
+    const unverified = await svc.from('items').insert({ type: 'text', question: 'scam_or_legit', difficulty: 1, provenance: prov, status: 'live', tell_id: tell!.id })
+    expect(unverified.error?.message).toMatch(/verified tell/)
+  })
+
+  it('anonymous players cannot read content tables or answers', async () => {
+    for (const table of ['items', 'item_answers', 'tells', 'item_stats', 'session_items']) {
+      const { data } = await p1.from(table).select('*')
+      expect(data ?? [], table).toEqual([])
+    }
+  })
+
+  it('players cannot change their own streak or Plus', async () => {
+    const { data: { user } } = await p1.auth.getUser()
+    const res = await p1.from('players').update({ streak: 999 }).eq('id', user!.id)
+    expect(res.error).not.toBeNull()
+    const ok = await p1.from('players').update({ sound_on: false }).eq('id', user!.id)
+    expect(ok.error).toBeNull()
+  })
+
+  let firstSession: string
+  let firstItems: { id: string; question: string; type: string }[]
+
+  it('get_round(first) returns photo, voice, text with no answers, tells or transcripts', async () => {
+    const r = await call(p1, 'get_round', { kind: 'first' })
+    firstSession = r.session_id
+    firstItems = r.items
+    expect(r.items.map((i: { type: string }) => i.type)).toEqual(['photo', 'voice', 'text'])
+    const raw = JSON.stringify(r)
+    for (const k of SECRET_KEYS) expect(raw).not.toContain(`"${k}"`)
+    expect(raw).not.toMatch(/Grandma|TODO: transcript/)
+  })
+
+  it('submit_swipe is idempotent and reveals only after answering', async () => {
+    const item = firstItems[0]
+    const body = { session_id: firstSession, item_id: item.id, answer: 'ai', confidence: 60, latency_ms: 1500 }
+    const a = await call(p1, 'submit_swipe', body)
+    const b = await call(p1, 'submit_swipe', { ...body, answer: 'real' }) // a changed retry must not overwrite
+    expect(b.correct).toBe(a.correct)
+    expect(b.your_answer).toBe('ai')
+    expect(a.correct_answer).toMatch(/^(ai|real)$/)
+    expect(a.tell?.name).toBeTruthy()
+    const { count } = await svc.from('swipes').select('id', { count: 'exact', head: true }).eq('session_id', firstSession)
+    expect(count).toBe(1)
+  })
+
+  it('rejects an answer that does not fit the question', async () => {
+    const photo = firstItems[0]
+    await expect(call(p1, 'submit_swipe', { session_id: firstSession, item_id: photo.id, answer: 'scam', confidence: 60, latency_ms: 1 }))
+      .rejects.toThrow(/answer_does_not_fit_question/)
+  })
+
+  it('finish_session scores, and a share link hides answers', async () => {
+    await expect(call(p1, 'finish_session', { session_id: firstSession })).rejects.toThrow(/unanswered_items/)
+    for (const item of firstItems.slice(1)) {
+      const answer = item.question === 'scam_or_legit' ? 'scam' : 'ai'
+      await call(p1, 'submit_swipe', { session_id: firstSession, item_id: item.id, answer, confidence: 80, latency_ms: 900 })
+    }
+    const done = await call(p1, 'finish_session', { session_id: firstSession })
+    expect(done.total).toBe(3)
+    expect(done.grid).toHaveLength(3)
+    expect(done.rank.name).toBe('Easy Mark') // under 20 answers
+    const again = await call(p1, 'finish_session', { session_id: firstSession })
+    expect(again.score).toBe(done.score)
+
+    const share = await call(p1, 'create_share', { session_id: firstSession })
+    expect(share.url).toContain(`/s/${share.token}`)
+
+    // get_share is public: call it with no session at all.
+    const pub = createClient(URL!, ANON!, opts)
+    const info = await call(pub, 'get_share', { token: share.token })
+    expect(info).toMatchObject({ sharer_name: 'A friend', score: done.score, total: 3 })
+    const raw = JSON.stringify(info)
+    for (const k of SECRET_KEYS) expect(raw).not.toContain(`"${k}"`)
+
+    // A friend gets the same items in the same order.
+    const p2 = await anonPlayer()
+    const friend = await call(p2, 'get_round', { kind: 'friend', token: share.token })
+    expect(friend.items.map((i: { id: string }) => i.id)).toEqual(firstItems.map((i) => i.id))
+  })
+
+  it('build_daily makes a 4/3/3 set and get_round(daily) resumes the same session', async () => {
+    const { error } = await svc.rpc('build_daily', { p_days: 1 })
+    expect(error).toBeNull()
+    const r1 = await call(p1, 'get_round', { kind: 'daily' })
+    const types = r1.items.map((i: { type: string }) => i.type)
+    expect(types).toHaveLength(10)
+    expect(types.filter((t: string) => t === 'photo')).toHaveLength(4)
+    expect(types.filter((t: string) => t === 'voice')).toHaveLength(3)
+    const r2 = await call(p1, 'get_round', { kind: 'daily' })
+    expect(r2.session_id).toBe(r1.session_id)
+  })
+
+  it('anon and players cannot call build_daily', async () => {
+    const { error } = await p1.rpc('build_daily', { p_days: 1 })
+    expect(error).not.toBeNull()
+  })
+
+  it('groups: create, join, leaderboard shows handles only', async () => {
+    const { data: g, error } = await p1.rpc('create_group', { p_name: 'Dorm 4B' })
+    expect(error).toBeNull()
+    const code = g[0].code
+    expect(code).toMatch(/^[A-Z0-9]{6}$/)
+    const p3 = await anonPlayer()
+    const { error: joinErr } = await p3.rpc('join_group', { p_code: code.toLowerCase() })
+    expect(joinErr).toBeNull()
+    const outsider = await anonPlayer()
+    const { data: hidden } = await outsider.from('groups').select('id')
+    expect(hidden).toEqual([])
+  })
+})
