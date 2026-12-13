@@ -1,0 +1,115 @@
+@import 'tailwindcss';
+
+/* Theme tokens (exact values from docs/build-spec.pdf, Prompt 0).
+   Applied with data-theme on a screen root so components restyle themselves. */
+:root,
+[data-theme='ink'] {
+  --bg: #0f0f13;
+  --surface: #1a1a21;
+  --surface-2: #2a2a33;
+  --text: #f5f3ee;
+  --muted: #a7a5b5;
+  --line: #6a6a7a;
+  --line-soft: #4a4a58;
+  --ai: #6e9bff;
+  --nah: #ff9650;
+  --highlight: #2b3a66;
+  --accent: #6e9bff;
+  --on-accent: #0f0f13;
+}
+
+[data-theme='hard'] {
+  --bg: #14160e;
+  --surface: #1f2216;
+  --surface-2: #2c3020;
+  --text: #f5f3ee;
+  --muted: #b5b8a5;
+  --line: #5a5f45;
+  --line-soft: #5a5f45;
+  --accent: #c7f464;
+  --on-accent: #14160e;
+}
+
+[data-theme='paper'] {
+  --bg: #f7f3ea;
+  --surface: #ffffff;
+  --surface-2: #e4ddcb;
+  --text: #1b1b1f;
+  --muted: #3f3f46;
+  --muted-2: #52525b;
+  --line: #1b1b1f;
+  --line-soft: #e4ddcb;
+  --nah: #c2410c;
+  --accent: #c2410c;
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ai: var(--ai);
+  --color-nah: var(--nah);
+  --color-highlight: var(--highlight);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+@utility caps {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+html {
+  color-scheme: dark;
+  background: #0f0f13;
+}
+
+body {
+  margin: 0;
+  background: #0f0f13;
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Phone-first shell: one centered column, max 430px. */
+#root {
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 431px) {
+  #root {
+    border-inline: 1px solid #2a2a33;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--ai);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

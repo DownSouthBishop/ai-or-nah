@@ -1,0 +1,113 @@
+import { ChevronLeft, ChevronRight } from './icons'
+
+export type Answer = 'ai' | 'real' | 'scam' | 'legit'
+
+// Answers differ by label, position and outline vs fill, never hue alone.
+const VARIANTS = {
+  'ai-nah': [
+    { answer: 'real', label: 'Nah', cls: 'border-2 border-nah text-nah' },
+    { answer: 'ai', label: 'AI', cls: 'bg-ai text-bg' },
+  ],
+  'scam-legit': [
+    { answer: 'legit', label: 'Legit', cls: 'border-2 border-text text-text' },
+    { answer: 'scam', label: 'Scam', cls: 'bg-text text-bg' },
+  ],
+  parents: [
+    { answer: 'scam', label: 'Looks like a scam', cls: 'bg-accent text-on-accent' },
+    { answer: 'legit', label: 'Looks fine', cls: 'border-[3px] border-text text-text' },
+  ],
+} as const satisfies Record<string, readonly { answer: Answer; label: string; cls: string }[]>
+
+export function AnswerButtons({
+  variant,
+  onAnswer,
+  disabled,
+}: {
+  variant: keyof typeof VARIANTS
+  onAnswer: (a: Answer) => void
+  disabled?: boolean
+}) {
+  const parents = variant === 'parents'
+  return (
+    <div className={parents ? 'flex flex-col gap-3' : 'grid grid-cols-2 gap-3'}>
+      {VARIANTS[variant].map((b, i) => (
+        <button
+          key={b.answer}
+          type="button"
+          disabled={disabled}
+          onClick={() => onAnswer(b.answer)}
+          className={`flex items-center justify-center gap-2 font-display font-extrabold disabled:opacity-50 ${
+            parents ? 'h-[72px] rounded-[22px] text-2xl' : 'h-[68px] rounded-[20px] text-[22px]'
+          } ${b.cls}`}
+        >
+          {!parents && i === 0 && <ChevronLeft />}
+          {b.label}
+          {!parents && i === 1 && <ChevronRight />}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// current is 0-based. stretch = the 10-segment daily bar (flex 1, gap 5px).
+export function ProgressDots({ total, current, stretch = false }: { total: number; current: number; stretch?: boolean }) {
+  return (
+    <div
+      className={`flex ${stretch ? 'gap-[5px]' : 'gap-1'}`}
+      role="progressbar"
+      aria-valuemin={1}
+      aria-valuemax={total}
+      aria-valuenow={current + 1}
+      aria-label={`Item ${current + 1} of ${total}`}
+    >
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`h-1.5 rounded-[3px] ${stretch ? 'flex-1' : 'w-5'} ${
+            i < current ? 'bg-text' : i === current ? 'bg-ai' : 'bg-surface-2'
+          }`}
+        />
+      ))}
+    </div>
+  )
+}
+
+// Only render with real crowd data; the caller shows the "among the first" line otherwise.
+export function CrowdBar({ leftLabel, rightLabel, leftPct }: { leftLabel: string; rightLabel: string; leftPct: number }) {
+  const left = Math.round(leftPct)
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex justify-between text-[15px] text-muted">
+        <span>{leftLabel}: {left}%</span>
+        <span>{rightLabel}: {100 - left}%</span>
+      </div>
+      <div className="flex h-3.5 gap-[3px]" aria-hidden="true">
+        <span className="rounded-[7px] bg-nah" style={{ flexBasis: `${left}%` }} />
+        <span className="flex-1 rounded-[7px] bg-ai" />
+      </div>
+    </div>
+  )
+}
+
+// Right = filled text color; wrong = 2px dashed orange outline, no fill.
+export function ResultGrid({ results, labels, tile = 36 }: { results: boolean[]; labels?: string[]; tile?: number }) {
+  const right = results.filter(Boolean).length
+  const aria = labels
+    ? results.map((r, i) => `${labels[i]} ${r ? 'right' : 'wrong'}`).join(', ')
+    : `${right} right, ${results.length - right} wrong`
+  return (
+    <div className="flex gap-1" role="img" aria-label={aria}>
+      {results.map((r, i) => (
+        <span
+          key={i}
+          style={{ height: tile }}
+          className={`flex flex-1 items-center justify-center rounded-lg text-[13px] font-semibold ${
+            r ? 'bg-text text-bg' : 'border-2 border-dashed border-nah text-nah'
+          }`}
+        >
+          {labels?.[i]}
+        </span>
+      ))}
+    </div>
+  )
+}
