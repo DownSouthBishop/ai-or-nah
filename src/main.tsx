@@ -5,6 +5,10 @@ import { Screen, TabBar } from './components/layout'
 import DevComponents from './pages/DevComponents'
 import FirstDone from './pages/FirstDone'
 import Groups from './pages/Groups'
+import Hard from './pages/Hard'
+import Parents from './pages/Parents'
+import Plus from './pages/Plus'
+import Settings from './pages/Settings'
 import Home from './pages/Home'
 import Learn from './pages/Learn'
 import SharedLanding from './pages/SharedLanding'
@@ -57,9 +61,17 @@ function FriendRound() {
   return <RoundPage key={token} kind="friend" token={token} />
 }
 
-const PLACEHOLDER_ROUTES = [
-  '/you/plus', '/settings', '/parents', '/hard', '/admin/*',
-]
+// Under-18 stop page: friendly, no way around it from here.
+function NotYet() {
+  return (
+    <Screen className="justify-center gap-5">
+      <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">Come back when you are 18.</h1>
+      <p className="text-muted">This game uses realistic scams and fakes, so it is for adults only. Thanks for being straight with us.</p>
+    </Screen>
+  )
+}
+
+const PLACEHOLDER_ROUTES = ['/admin/*']
 
 const router = createBrowserRouter([
   {
@@ -79,6 +91,11 @@ const router = createBrowserRouter([
       { path: '/home', element: <Home /> },
       { path: '/result/:sessionId', element: <Result /> },
       { path: '/share/:sessionId', element: <Share /> },
+      { path: '/parents', element: <Parents /> },
+      { path: '/hard', element: <Hard /> },
+      { path: '/you/plus', element: <Plus /> },
+      { path: '/settings', element: <Settings /> },
+      { path: '/not-yet', element: <NotYet /> },
       ...PLACEHOLDER_ROUTES.map((path) => ({ path, element: <Placeholder /> })),
       { path: '/dev/components', element: <DevComponents /> },
       { path: '*', element: <Navigate to="/" replace /> },

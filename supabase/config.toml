@@ -415,3 +415,6 @@ enabled = true
 
 [functions.get_share]
 verify_jwt = false
+
+[functions.stripe_webhook]
+verify_jwt = false

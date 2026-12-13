@@ -41,7 +41,7 @@ async function call<T>(fn: string, body: object): Promise<T> {
 // ── Contracts (docs/BACKEND.md) ──────────────────────────────────────────
 export type ItemType = 'photo' | 'voice' | 'text'
 export type Question = 'ai_or_real' | 'scam_or_legit'
-export type RoundKind = 'first' | 'daily' | 'practice' | 'friend' | 'revisit'
+export type RoundKind = 'first' | 'daily' | 'practice' | 'friend' | 'revisit' | 'parents'
 
 export interface RoundItem {
   id: string
@@ -129,6 +129,43 @@ export const api = {
       : rpc<BoardRow[]>('get_leaderboard', { p_group_id: groupId, p_daily_id: dailyId }),
   joinGroup: (code: string) => rpc<string>('join_group', { p_code: code }),
   createGroup: async (name: string) => (await rpc<{ id: string; code: string }[]>('create_group', { p_name: name }))[0],
+  getHardState: () => rpc<{ cracked: number[]; failed_today: Record<string, number> }>('get_hard_state'),
+  hardChat: (level: number, message: string) =>
+    call<{ reply: string; success: boolean; attempts_left: number }>('hard_mode_chat', { level, message }),
+  createCheckout: () => call<{ url: string }>('create_checkout', {}),
+  account: <T = { plus_until?: string | null; url?: string; deleted?: boolean }>(action: 'restore' | 'delete' | 'portal') =>
+    call<T>('account', { action }),
+  getSettings: async () => {
+    await ensureSession()
+    const { data: u } = await supabase.auth.getUser()
+    const { data, error } = await supabase.from('players')
+      .select('age_confirmed, share_data_opt_in, reminder_on, sound_on, haptics_on, reduce_motion, plus_until')
+      .eq('id', u.user!.id).single()
+    if (error) throw error
+    return data as Settings
+  },
+  updateSettings: async (patch: Partial<Omit<Settings, 'plus_until'>>) => {
+    await ensureSession()
+    const { data: u } = await supabase.auth.getUser()
+    const { error } = await supabase.from('players').update(patch).eq('id', u.user!.id)
+    if (error) throw error
+  },
+  // The player's own rows, exactly as RLS lets them read them.
+  exportData: async () => {
+    await ensureSession()
+    const { data: u } = await supabase.auth.getUser()
+    const id = u.user!.id
+    const [player, sessions, swipes, stats, tells, reports] = await Promise.all([
+      supabase.from('players').select('*').eq('id', id).single(),
+      supabase.from('sessions').select('*').eq('player_id', id),
+      supabase.from('swipes').select('*').eq('player_id', id),
+      supabase.from('player_stats').select('*').eq('player_id', id),
+      supabase.from('tells_learned').select('*').eq('player_id', id),
+      supabase.from('reports').select('*').eq('player_id', id),
+    ])
+    return { exported_at: new Date().toISOString(), player: player.data, sessions: sessions.data, swipes: swipes.data,
+      player_stats: stats.data, tells_learned: tells.data, reports: reports.data }
+  },
   // Public: no sign-in, so a link preview or a signed-out friend can read it.
   getShare: async (token: string) => {
     const { data, error } = await supabase.functions.invoke('get_share', { body: { token } })
@@ -143,6 +180,18 @@ async function rpc<T>(fn: string, args?: object): Promise<T> {
   if (error) throw new ApiError(error.message, 400)
   return data as T
 }
+
+export interface Settings {
+  age_confirmed: boolean
+  share_data_opt_in: boolean
+  reminder_on: boolean
+  sound_on: boolean
+  haptics_on: boolean
+  reduce_motion: boolean
+  plus_until: string | null
+}
+
+export const PLUS_PRICE = import.meta.env.VITE_PLUS_PRICE ?? '$3.99'
 
 export interface SharedRound { sharer_name: string; score: number; total: number; daily_id: string | null; daily_number: number | null }
 export interface Group { id: string; name: string; code: string; rank: number | null; of: number | null }

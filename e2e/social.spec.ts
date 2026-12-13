@@ -1,3 +1,4 @@
+import { ADULT } from './age'
 import { expect, test, type Page } from '@playwright/test'
 
 const SHOTS = process.env.SHOTS_DIR
@@ -31,7 +32,7 @@ test('friend link: signed-out friend plays the same round and gets a head-to-hea
   expect(path).toMatch(/^\/s\//)
 
   // A brand-new browser profile: no account, no storage.
-  const friendCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', timezoneId: 'UTC' })
+  const friendCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', timezoneId: 'UTC', storageState: ADULT })
   const friend = await friendCtx.newPage()
   await friend.goto(path)
   await expect(friend.getByRole('heading', { name: /A friend got \d\/3\. Can you beat it\?/ })).toBeVisible()
@@ -59,7 +60,7 @@ test('groups: create a group, a second player joins by code', async ({ page, bro
   await expect(page.getByRole('tab', { name: 'Test Dorm', selected: true })).toBeVisible()
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/10-groups.png` })
 
-  const other = await (await browser.newContext({ baseURL: 'http://127.0.0.1:5173', timezoneId: 'UTC' })).newPage()
+  const other = await (await browser.newContext({ baseURL: 'http://127.0.0.1:5173', timezoneId: 'UTC', storageState: ADULT })).newPage()
   await other.goto('/groups')
   await other.getByPlaceholder('DORM4B').fill(code.toLowerCase())
   await other.getByRole('button', { name: 'Join' }).click()

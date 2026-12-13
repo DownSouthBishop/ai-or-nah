@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { ChevronLeft } from '../components/icons'
+import { Screen, Toast, useToast } from '../components/layout'
+import { api, supabase, type Settings as SettingsData } from '../lib/api'
+
+type Key = 'sound_on' | 'haptics_on' | 'reduce_motion' | 'reminder_on' | 'share_data_opt_in'
+
+const TOGGLES: [Key, string][] = [
+  ['sound_on', 'Sound'],
+  ['haptics_on', 'Haptics'],
+  ['reduce_motion', 'Reduce motion'],
+  ['reminder_on', 'One daily reminder'],
+]
+
+export default function Settings() {
+  const navigate = useNavigate()
+  const [s, setS] = useState<SettingsData | null>(null)
+  const [toast, setToast] = useToast()
+  const [deleting, setDeleting] = useState(false)
+  const confirm = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => { api.getSettings().then(setS).catch(() => setToast('Could not load settings.')) }, [setToast])
+
+  // Saved immediately; reverted if the save fails.
+  const toggle = async (key: Key) => {
+    if (!s) return
+    const value = !s[key]
+    setS({ ...s, [key]: value })
+    try {
+      await api.updateSettings({ [key]: value })
+      if (key === 'reduce_motion') document.documentElement.dataset.reduceMotion = String(value)
+    } catch {
+      setS((cur) => (cur ? { ...cur, [key]: !value } : cur))
+      setToast('Could not save. Try again.')
+    }
+  }
+
+  const download = async () => {
+    const data = await api.exportData()
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'ai-or-nah-my-data.json' })
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const remove = async () => {
+    setDeleting(true)
+    try {
+      await api.account('delete')
+      await supabase.auth.signOut()
+      try { localStorage.clear(); sessionStorage.clear() } catch { /* storage blocked */ }
+      navigate('/', { replace: true })
+    } catch {
+      setDeleting(false)
+      confirm.current?.close()
+      setToast('Could not delete. Try again.')
+    }
+  }
+
+  const row = (key: Key, label: string, extra = '') => (
+    <label key={key} className={`flex min-h-12 items-center justify-between gap-4 ${extra}`}>
+      <span className="text-base font-medium">{label}</span>
+      <input type="checkbox" checked={!!s?.[key]} disabled={!s} onChange={() => toggle(key)} className="size-6 shrink-0 accent-[var(--ai)]" />
+    </label>
+  )
+
+  return (
+    <Screen>
+      <header className="flex items-center gap-3">
+        <button type="button" aria-label="Back" onClick={() => navigate(-1)}
+          className="flex size-11 items-center justify-center rounded-full bg-surface"><ChevronLeft /></button>
+        <h1 className="font-display text-[30px] font-extrabold tracking-[-1px]">Settings</h1>
+      </header>
+
+      <div className="flex flex-col divide-y divide-[#2A2A33] rounded-[20px] bg-surface px-4 py-1">
+        {TOGGLES.map(([k, l]) => row(k, l))}
+      </div>
+
+      <section className="flex flex-col gap-2 rounded-[20px] bg-surface p-4">
+        <h2 className="font-display text-lg font-bold">What your swipes do</h2>
+        <p className="text-sm leading-[1.45] text-muted">
+          Each answer, and how sure you were, is saved under a private player code, not your name. It scores your rank.
+          With other players' answers it can help test fake-detection tools.
+        </p>
+        {row('share_data_opt_in', 'Let my answers help improve detectors')}
+        <p className="text-xs leading-[1.4] text-muted">Off keeps your rank and streak. It only stops your answers joining the shared data.</p>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={download} className="h-[52px] rounded-2xl border border-line text-sm font-semibold">Download my data</button>
+        <button type="button" onClick={() => confirm.current?.showModal()} className="h-[52px] rounded-2xl border border-line text-sm font-semibold text-nah">Delete my account</button>
+      </div>
+
+      <p className="mt-auto text-center text-xs leading-[1.4] text-muted"><strong className="text-text">18 and over.</strong> The game shows realistic scams and fakes.</p>
+
+      <dialog ref={confirm} aria-labelledby="del-title"
+        className="m-auto w-[calc(100%-40px)] max-w-[390px] rounded-[28px] bg-surface p-5 text-text backdrop:bg-black/60">
+        <div className="flex flex-col gap-4">
+          <h2 id="del-title" className="font-display text-[22px] font-extrabold">Delete your account?</h2>
+          <p className="text-[15px] text-muted">This deletes your account, streak and answers. This cannot be undone.</p>
+          <button type="button" onClick={remove} disabled={deleting}
+            className="h-14 rounded-[20px] bg-nah font-display text-lg font-extrabold text-bg disabled:opacity-50">
+            {deleting ? 'Deleting' : 'Delete everything'}
+          </button>
+          <form method="dialog"><button className="h-12 w-full rounded-2xl border border-line font-semibold">Keep my account</button></form>
+        </div>
+      </dialog>
+      <Toast message={toast} />
+    </Screen>
+  )
+}

@@ -6,6 +6,7 @@ import { ItemBody } from '../components/items'
 import { Screen, Toast, useToast } from '../components/layout'
 import { RevealView } from '../components/reveal'
 import { SwipeDeck } from '../components/swipe'
+import { AgeGate } from '../components/age-gate'
 import { api, ApiError, type Reveal, type Round, type RoundItem, type RoundKind } from '../lib/api'
 
 const QUESTION: Record<string, string> = {
@@ -229,6 +230,7 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
       )}
 
       <Toast message={toast} />
+      <AgeGate />
     </Screen>
   )
 }
