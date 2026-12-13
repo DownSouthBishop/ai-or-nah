@@ -87,9 +87,12 @@ export interface RankInfo {
 }
 
 export interface Finish {
+  kind: RoundKind | 'revisit' | 'parents'
+  daily_number: number | null
   score: number
   total: number
   grid: boolean[]
+  types: ItemType[]
   rank: RankInfo
   streak: number
   best_streak: number
@@ -114,6 +117,46 @@ export const api = {
   submitSwipe: (b: { session_id: string; item_id: string; answer: Answer; confidence: number; latency_ms: number }) =>
     call<Reveal>('submit_swipe', b),
   finishSession: (session_id: string) => call<Finish>('finish_session', { session_id }),
+  createShare: (session_id: string) => call<Share>('create_share', { session_id }),
+  getHome: async () => {
+    await ensureSession()
+    const { data, error } = await supabase.rpc('get_home')
+    if (error) throw error
+    return data as Home
+  },
+}
+
+export interface Share {
+  token: string
+  url: string
+  fooled: { item_id: string; fooled_pct: number; blur_url: string | null } | null
+}
+
+export interface Home {
+  handle: string
+  streak: number
+  freezes_left: number
+  today: string
+  daily: { id: string; number: number; photo: number; voice: number; text: number } | null
+  today_session: { id: string; finished: boolean } | null
+  played_days: string[]
+  group: { id: string; name: string; played: number; rank: number | null } | null
+}
+
+// The first time a player shows up, store their device time zone so "today" is their today.
+// Later changes need the player to confirm (stage 7), so this only replaces the UTC default.
+export async function syncTimezone() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const { data } = await supabase.auth.getUser()
+  if (!data.user || !tz) return
+  await supabase.from('players').update({ tz }).eq('id', data.user.id).eq('tz', 'UTC')
+}
+
+// Attach an email to the anonymous account; progress stays because it is the same user.
+export async function linkEmail(email: string) {
+  await ensureSession()
+  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${location.origin}/home` })
+  if (error) throw error
 }
 
 export async function sendReport(item_id: string, reason: 'broken' | 'unfair' | 'unsafe' | 'other') {

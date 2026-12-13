@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
+import { BigScore, ResultGrid } from '../components/game'
+import { Screen, Toast, useToast } from '../components/layout'
+import { api, type Finish } from '../lib/api'
+import { numberWord, plural, TYPE_NAME } from '../lib/format'
+import { shareOut } from '../lib/share'
+
+function calibrationLine(r: Finish): string | null {
+  const { n, hit_rate } = r.calibration
+  const parts: string[] = []
+  if (n > 0 && hit_rate !== null) {
+    const right = Math.round(hit_rate * n)
+    parts.push(`You said pretty sure ${numberWord(n)} ${n === 1 ? 'time' : 'times'} and were right ${numberWord(right)}.`)
+  }
+  if (r.weakest_type) parts.push(`${TYPE_NAME[r.weakest_type]} was your weak spot today.`)
+  return parts.length ? parts.join(' ') : null
+}
+
+export default function Result() {
+  const { sessionId } = useParams()
+  const state = useLocation().state as { result?: Finish } | null
+  const [result, setResult] = useState<Finish | null>(state?.result ?? null)
+  const [failed, setFailed] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [toast, setToast] = useToast()
+
+  useEffect(() => {
+    if (result || !sessionId) return
+    api.finishSession(sessionId).then(setResult).catch(() => setFailed(true))
+  }, [result, sessionId])
+
+  if (failed) {
+    return (
+      <Screen className="justify-center">
+        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">No result here.</h1>
+        <p className="text-muted">This round is not finished, or it is not yours.</p>
+        <Link to="/home" className="flex h-14 items-center justify-center rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">Back to home</Link>
+      </Screen>
+    )
+  }
+  if (!result) return <Screen aria-busy="true"><div className="h-60 animate-pulse rounded-[28px] bg-surface" /></Screen>
+
+  const { rank } = result
+  const calibration = calibrationLine(result)
+  const daily = result.kind === 'daily'
+
+  const sendRound = async () => {
+    setSending(true)
+    try {
+      const share = await api.createShare(sessionId!)
+      const text = `AI or Nah?${result.daily_number ? ` Daily ${result.daily_number}.` : ''} ${result.score}/${result.total}. Beat me.`
+      const outcome = await shareOut({ text, url: share.url })
+      if (outcome === 'copied') setToast('Link copied.')
+    } catch {
+      setToast('Could not make a link. Try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <Screen>
+      <div className="flex justify-between text-[13px] font-medium text-muted">
+        <span>{result.daily_number ? `Daily ${result.daily_number} complete` : 'Round complete'}</span>
+        {daily && result.streak > 0 && <span>{result.streak} day streak</span>}
+      </div>
+
+      <div className="flex flex-col gap-1.5" aria-live="polite">
+        <BigScore score={result.score} total={result.total} size={84} />
+        <p className="font-display text-2xl font-extrabold text-ai">{rank.name}</p>
+        {rank.next_name && rank.answers_needed !== null && (
+          <p className="text-sm text-muted">
+            {plural(rank.answers_needed, 'more right answer', 'more right answers')} to reach {rank.next_name}.
+          </p>
+        )}
+      </div>
+
+      {rank.next_name && (
+        <div className="h-2 overflow-hidden rounded bg-surface-2" role="progressbar" aria-label={`Progress to ${rank.next_name}`}
+          aria-valuenow={rank.progress_pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full rounded bg-ai" style={{ width: `${rank.progress_pct}%` }} />
+        </div>
+      )}
+
+      <ResultGrid results={result.grid} tile={36} />
+
+      {calibration && (
+        <div className="rounded-[20px] bg-surface px-4 py-3.5">
+          <p className="caps">Calibration</p>
+          <p className="text-[15px] font-medium">{calibration}</p>
+        </div>
+      )}
+
+      {result.tomorrow_teaser && (
+        <div className="flex items-center gap-4 rounded-[20px] bg-surface px-4 py-3.5">
+          <img src={result.tomorrow_teaser.blur_url} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+          <p className="text-[15px]"><strong>Tomorrow's hardest</strong> fooled most players yesterday. It is item ten, so you can come back for it.</p>
+        </div>
+      )}
+
+      <div className="mt-auto flex flex-col gap-3">
+        <Link to={`/share/${sessionId}`} state={{ result }}
+          className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[22px] font-extrabold text-bg">
+          Share my score
+        </Link>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={sendRound} disabled={sending}
+            className="h-[52px] rounded-[18px] border border-line text-sm font-semibold disabled:opacity-50">Send this round</button>
+          <Link to="/parents" className="flex h-[52px] items-center justify-center rounded-[18px] border border-line text-sm font-semibold">
+            Protect your parents
+          </Link>
+        </div>
+        <Link to="/home" className="flex h-11 items-center justify-center text-[15px] text-muted underline">Back to home</Link>
+      </div>
+      <Toast message={toast} />
+    </Screen>
+  )
+}

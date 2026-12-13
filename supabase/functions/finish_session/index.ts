@@ -7,7 +7,7 @@ const Input = z.object({ session_id: z.string().uuid() })
 
 serve(Input, async ({ session_id }, req) => {
   const uid = await playerId(req)
-  const session = must(await admin.from('sessions').select('id, kind, total, finished_at')
+  const session = must(await admin.from('sessions').select('id, kind, total, finished_at, daily_sets(number)')
     .eq('id', session_id).eq('player_id', uid).maybeSingle())
   if (!session) throw new HttpError(404, 'session_not_found')
 
@@ -59,9 +59,12 @@ serve(Input, async ({ session_id }, req) => {
   }
 
   return {
+    kind: session.kind,
+    daily_number: (session.daily_sets as unknown as { number: number } | null)?.number ?? null,
     score,
     total: session.total,
     grid: swipes.map((s) => s.correct),
+    types: swipes.map((s) => (s.items as unknown as { type: string }).type),
     rank,
     streak: streak.streak,
     best_streak: streak.best_streak,

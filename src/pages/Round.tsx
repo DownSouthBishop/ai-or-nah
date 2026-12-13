@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Logomark } from '../components/brand'
 import { ProgressDots, type Answer } from '../components/game'
 import { ItemBody } from '../components/items'
-import { Screen } from '../components/layout'
+import { Screen, Toast, useToast } from '../components/layout'
 import { RevealView } from '../components/reveal'
 import { SwipeDeck } from '../components/swipe'
 import { api, ApiError, type Reveal, type Round, type RoundItem, type RoundKind } from '../lib/api'
@@ -48,7 +48,8 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
   const [reveal, setReveal] = useState<Reveal | null>(null)
   const [confidence, setConfidence] = useState(60)
   const [error, setError] = useState('')
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useToast()
+  const [attempt, setAttempt] = useState(0)
   const shownAt = useRef(0)
 
   const finish = useCallback(async (r: Round) => {
@@ -69,7 +70,7 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
       setPhase('reveal')
       setToast('Could not save your score. Tap again.')
     }
-  }, [kind, navigate])
+  }, [kind, navigate, setToast])
 
   useEffect(() => {
     let cancelled = false
@@ -101,12 +102,6 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
 
   useEffect(() => { shownAt.current = performance.now() }, [index])
 
-  useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(''), 3500)
-    return () => clearTimeout(t)
-  }, [toast])
-
   const item = round?.items[index]
   const isLast = !!round && index === round.items.length - 1
 
@@ -123,9 +118,10 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
       setPhase('reveal')
     } catch {
       setToast('That did not go through. Try again.')
+      setAttempt((a) => a + 1) // remount the deck so the card comes back and can be answered again
       setPhase('answer')
     }
-  }, [round, item])
+  }, [round, item, setToast])
 
   const onNext = useCallback(() => {
     if (!round) return
@@ -217,7 +213,7 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
           )}
 
           <SwipeDeck
-            key={item.id}
+            key={`${item.id}-${attempt}`}
             variant={scam ? 'scam-legit' : 'ai-nah'}
             question={questionFor(item)}
             hint={first ? (scam ? FIRST_HINT.scam : index === 0 ? FIRST_HINT.photo : undefined) : undefined}
@@ -230,10 +226,7 @@ export default function RoundPage({ kind }: { kind: Exclude<RoundKind, 'friend'>
         </>
       )}
 
-      <div role="status" aria-live="polite"
-        className={`fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-text px-4 py-2.5 text-sm font-semibold text-bg transition-opacity ${toast ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-        {toast}
-      </div>
+      <Toast message={toast} />
     </Screen>
   )
 }

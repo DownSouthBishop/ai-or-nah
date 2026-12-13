@@ -89,8 +89,17 @@ export function CrowdBar({ leftLabel, rightLabel, leftPct }: { leftLabel: string
   )
 }
 
+export function BigScore({ score, total, size = 96 }: { score: number; total: number; size?: number }) {
+  return (
+    <p className="font-display leading-[0.95] font-extrabold tracking-[-4px]" style={{ fontSize: size }}
+      aria-label={`${score} out of ${total}`}>
+      {score}<span className="text-muted">/{total}</span>
+    </p>
+  )
+}
+
 // Right = filled text color; wrong = 2px dashed orange outline, no fill.
-export function ResultGrid({ results, labels, tile = 36 }: { results: boolean[]; labels?: string[]; tile?: number }) {
+export function ResultGrid({ results, labels, tile = 36, radius = 8 }: { results: boolean[]; labels?: string[]; tile?: number; radius?: number }) {
   const right = results.filter(Boolean).length
   const aria = labels
     ? results.map((r, i) => `${labels[i]} ${r ? 'right' : 'wrong'}`).join(', ')
@@ -100,8 +109,8 @@ export function ResultGrid({ results, labels, tile = 36 }: { results: boolean[];
       {results.map((r, i) => (
         <span
           key={i}
-          style={{ height: tile }}
-          className={`flex flex-1 items-center justify-center rounded-lg text-[13px] font-semibold ${
+          style={{ height: tile, borderRadius: radius }}
+          className={`flex flex-1 items-center justify-center text-[13px] font-semibold ${
             r ? 'bg-text text-bg' : 'border-2 border-dashed border-nah text-nah'
           }`}
         >

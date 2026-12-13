@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
 import { Screen, TabBar } from './components/layout'
 import DevComponents from './pages/DevComponents'
+import FirstDone from './pages/FirstDone'
+import Home from './pages/Home'
+import Result from './pages/Result'
 import RoundPage from './pages/Round'
+import Share from './pages/Share'
 import './index.css'
 
 // ponytail: localStorage flag until stage 1 gives us a real player row to check.
@@ -45,8 +49,7 @@ function Crashed() {
 }
 
 const PLACEHOLDER_ROUTES = [
-  '/first-done', '/home',
-  '/result/:sessionId', '/share/:sessionId', '/s/:token', '/groups', '/learn',
+  '/s/:token', '/groups', '/learn',
   '/you', '/you/plus', '/settings', '/parents', '/hard', '/admin/*',
 ]
 
@@ -58,6 +61,10 @@ const router = createBrowserRouter([
       { path: '/play/first', element: <RoundPage key="first" kind="first" /> },
       { path: '/play/daily', element: <RoundPage key="daily" kind="daily" /> },
       { path: '/play/practice', element: <RoundPage key="practice" kind="practice" /> },
+      { path: '/first-done', element: <FirstDone /> },
+      { path: '/home', element: <Home /> },
+      { path: '/result/:sessionId', element: <Result /> },
+      { path: '/share/:sessionId', element: <Share /> },
       ...PLACEHOLDER_ROUTES.map((path) => ({ path, element: <Placeholder /> })),
       { path: '/dev/components', element: <DevComponents /> },
       { path: '*', element: <Navigate to="/" replace /> },

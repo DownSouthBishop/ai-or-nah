@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { GroupsIcon, LearnIcon, PlayIcon, YouIcon } from './icons'
 
@@ -10,6 +10,25 @@ export function Screen({ theme = 'ink', className = '', children, ...rest }: { t
     <main data-theme={theme} {...rest} className={`flex flex-1 flex-col gap-4 bg-bg px-5 pt-7 pb-6 text-text ${className}`}>
       {children}
     </main>
+  )
+}
+
+export function useToast(initial = ''): [string, (msg: string) => void] {
+  const [toast, setToast] = useState(initial)
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
+  return [toast, setToast]
+}
+
+export function Toast({ message }: { message: string }) {
+  return (
+    <div role="status" aria-live="polite"
+      className={`fixed bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full bg-text px-4 py-2.5 text-sm font-semibold text-bg transition-opacity ${message ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      {message}
+    </div>
   )
 }
 

@@ -26,7 +26,10 @@ export const ChevronLeft = (p: P) => <Icon {...p}><path d="M15 6l-6 6 6 6" /></I
 export const ChevronRight = (p: P) => <Icon {...p}><path d="M9 6l6 6-6 6" /></Icon>
 export const PlayIcon = (p: P) => <Icon {...p}><path d="M7 5l12 7-12 7z" /></Icon>
 export const PauseIcon = (p: P) => <Icon {...p}><path d="M8 5v14M16 5v14" /></Icon>
-export const FlagIcon = (p: P) => <Icon {...p}><path d="M6 21V4h11l-2 4 2 4H6" /></Icon>
+export const FlameIcon = (p: P) => <Icon {...p}><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 2 1.5 3 2.5 3C11 9 11 6 12 3z" /></Icon>
+export const FreezeIcon = (p: P) => <Icon {...p}><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" /></Icon>
+export const CloseIcon = (p: P) => <Icon {...p}><path d="M6 6l12 12M18 6L6 18" /></Icon>
+export const FlagIcon =(p: P) => <Icon {...p}><path d="M6 21V4h11l-2 4 2 4H6" /></Icon>
 export const GroupsIcon = (p: P) => (
   <Icon {...p}>
     <circle cx="9" cy="8" r="3" />

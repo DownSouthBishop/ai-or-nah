@@ -8,6 +8,8 @@ export default defineConfig({
     ...devices['Pixel 7'],
     channel: 'chrome',
     baseURL: 'http://127.0.0.1:5173',
+    timezoneId: 'UTC', // "today" must match the daily set built on the server
+    permissions: ['clipboard-read', 'clipboard-write'],
   },
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
