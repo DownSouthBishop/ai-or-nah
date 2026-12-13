@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Logomark } from '../components/brand'
 import { CloseIcon } from '../components/icons'
 import { Screen, Toast, useToast } from '../components/layout'
+import { track } from '../lib/analytics'
 import { api, ApiError, PLUS_PRICE } from '../lib/api'
 
 const PERKS = [
@@ -28,6 +29,7 @@ export default function Plus() {
 
   useEffect(() => {
     const status = params.get('checkout')
+    if (!status) track('plus_view')
     // Back from Stripe: pull the latest state straight from Stripe in case the webhook is a beat behind.
     const load = status === 'success' ? api.account('restore').then((r) => r.plus_until ?? null) : api.getSettings().then((s) => s.plus_until)
     load.then(setPlusUntil).catch(() => setPlusUntil(null))
@@ -40,6 +42,7 @@ export default function Plus() {
 
   const start = async () => {
     setBusy(true)
+    track('plus_start')
     try {
       location.href = (await api.createCheckout()).url
     } catch (e) {

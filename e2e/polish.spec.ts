@@ -1,0 +1,66 @@
+import { createClient } from '@supabase/supabase-js'
+import { expect, test } from '@playwright/test'
+import { execSync } from 'node:child_process'
+
+const REF = 'qqhbgjzntveookubeggz'
+
+test('analytics: own events land in the events table, nothing else', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/play/first')
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: /^(AI|Scam)$/ }).first().click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+    await page.getByRole('button', { name: i === 2 ? /See my score/ : /^Next/ }).click()
+  }
+  await expect(page).toHaveURL(/\/first-done$/)
+  const playerId = await page.evaluate(() => JSON.parse(localStorage.getItem('sb-qqhbgjzntveookubeggz-auth-token')!).user.id)
+  // Hidden page = flush now (keepalive), the same path a closing tab takes.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(6000)
+
+  const keys = JSON.parse(execSync(`supabase projects api-keys --project-ref ${REF} -o json`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+  const svc = createClient(`https://${REF}.supabase.co`, keys.find((k: { name: string }) => k.name === 'service_role').api_key, { auth: { persistSession: false } })
+  const { data } = await svc.from('events').select('name, props').eq('player_id', playerId)
+  const names = new Set((data ?? []).map((e) => e.name))
+  for (const n of ['app_open', 'first_session_start', 'item_shown', 'swipe', 'reveal_seen', 'first_session_complete', 'email_prompt_shown']) {
+    expect(names, n).toContain(n)
+  }
+  const swipe = data!.find((e) => e.name === 'swipe')!.props
+  expect(swipe).toMatchObject({ input: 'tap', confidence: 60 })
+  expect(JSON.stringify(data)).not.toMatch(/@|correct_answer/) // no personal data, no answers
+})
+
+test('keyboard: the skip link is the first stop and jumps to the content', async ({ page }) => {
+  await page.goto('/play/first')
+  await expect(page.getByRole('heading', { name: /Real photo, or AI\?/ })).toBeVisible()
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Skip to content' })
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#main')).toBeFocused()
+})
+
+test('reduce motion from settings applies immediately', async ({ page }) => {
+  await page.goto('/settings')
+  const box = page.getByRole('checkbox', { name: 'Reduce motion' })
+  await expect(box).toBeEnabled()
+  await box.check()
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true')
+})
+
+test('installable: manifest, icons and service worker are served', async ({ request }) => {
+  const manifest = await (await request.get('/manifest.webmanifest')).json()
+  expect(manifest).toMatchObject({ name: 'AI or Nah?', display: 'standalone', background_color: '#0F0F13' })
+  for (const icon of manifest.icons) expect((await request.get(icon.src)).ok(), icon.src).toBe(true)
+  expect(manifest.icons.some((i: { purpose: string }) => i.purpose === 'maskable')).toBe(true)
+  expect((await request.get('/sw.js')).ok()).toBe(true)
+})
+
+test('offline: a round shows a friendly offline state', async ({ page, context }) => {
+  await page.goto('/home')
+  await expect(page.getByRole('link', { name: /Practice/ })).toBeVisible({ timeout: 15_000 })
+  await context.setOffline(true)
+  await page.getByRole('link', { name: /Practice/ }).click()
+  await expect(page.getByRole('heading', { name: 'You are offline.' })).toBeVisible()
+  await context.setOffline(false)
+})

@@ -1,11 +1,76 @@
 # AI or Nah?
 
-Mobile-first web game: swipe on photos, voice clips and messages, decide AI or real (or scam or legit), learn one verified tell per answer.
+Mobile-first web game: swipe on photos, voice clips and messages, decide AI or real (or scam or legit),
+learn one verified tell per answer. Behind the game, answers become weighted, opt-in research data.
 
-- Spec: [`docs/build-spec.pdf`](docs/build-spec.pdf) (8 build stages, schema, function contracts, tests)
-- Screens: [`docs/full-product-canvas.pdf`](docs/full-product-canvas.pdf) (16 screens)
-- Entity brief: [`docs/ENTITY.md`](docs/ENTITY.md)
+- Build spec: [`docs/build-spec.pdf`](docs/build-spec.pdf) · Screens: [`docs/full-product-canvas.pdf`](docs/full-product-canvas.pdf)
+- WIG entity brief: [`docs/ENTITY.md`](docs/ENTITY.md) · Backend contracts: [`docs/BACKEND.md`](docs/BACKEND.md)
 
-Stack: React + Vite + TypeScript, Tailwind, Supabase (Postgres, auth, storage, edge functions), Stripe, Claude API (vault bot only).
+**Stack:** React 19 + Vite + TypeScript, Tailwind v4, React Router, Supabase (Postgres + RLS, auth,
+storage, edge functions, pg_cron), Stripe, Claude Haiku 5.5 (hard mode only).
 
-Supabase project ref: `qqhbgjzntveookubeggz` (us-east-1). DB password lives in `.env.local`, never committed.
+Supabase project `qqhbgjzntveookubeggz` (us-east-1). DB password in `.env.local`, never committed.
+
+## Run it
+
+```
+npm install
+cp .env.example .env.local   # then fill VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY
+npm run dev                  # http://127.0.0.1:5173
+```
+
+## Test it
+
+```
+npm test                 # unit: game rules, vault guards (23)
+npm run test:backend     # security + flow against a Supabase project (needs SUPABASE_* env, see tests/)
+npm run test:e2e         # Playwright in real Chrome against the dev server + hosted backend (20)
+```
+
+Tests create anonymous players and sample data. Never point them at a project with real players.
+
+## Deploy backend changes
+
+```
+supabase db push --linked                         # migrations
+supabase functions deploy --use-api --project-ref qqhbgjzntveookubeggz
+```
+
+Do not use `supabase config push` as a preview: it applies immediately when not interactive.
+
+## Keys to add (Supabase Dashboard → Edge Functions → Secrets)
+
+| Secret | Enables |
+|---|---|
+| `ANTHROPIC_API_KEY` | Hard mode vault bot (Claude Haiku 5.5) |
+| `STRIPE_SECRET_KEY` | Plus checkout, restore, billing portal |
+| `STRIPE_WEBHOOK_SECRET` | Plus turning on/off (endpoint: `/functions/v1/stripe_webhook`) |
+| `APP_URL` | Production URL for share links and Stripe redirects (defaults to localhost) |
+| `PLUS_PRICE_CENTS` | Plus price (default 399). Also set `VITE_PLUS_PRICE` for the label |
+| `DEVICE_SALT` | Optional: salt for the daily device hash (defaults to a server secret) |
+
+Without them those features fail gracefully ("Vault is offline", "Plus is not open yet").
+
+## Admins
+
+An admin is a signed-in (non-anonymous) user with a row in `user_roles`:
+`insert into user_roles (user_id, role) values ('<auth user id>', 'admin');`
+Then sign in at `/admin` with a magic link. Publishing an item needs a second admin.
+
+## Before launch
+
+- Wipe test data: `supabase db reset --linked` (then re-seed real content).
+- Real media with provenance, verified tells, 20+ gold items, 100 reviewed items, a 14-day daily queue.
+- Custom SMTP for auth emails; switch the Supabase org to Pro; set `APP_URL` and the site URL.
+- Legal review of privacy policy, terms, 18+ gate and data opt-in wording.
+
+## Not built yet (deliberate)
+
+- **Daily reminder web push** (needs VAPID keys, a push subscription table and a sender job). The
+  "One daily reminder" setting is stored and ready.
+- **Link previews for `/s/:token`** (Open Graph `og_share` function): needs the production host to
+  route crawlers to it.
+- **"Preview as player"** in the admin item editor.
+- **Time-zone change confirmation**: the first device time zone is saved; later changes are not
+  prompted yet.
+- **Type sized in rem** for browser font-size settings (browser zoom to 200% already works).

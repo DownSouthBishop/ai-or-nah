@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { Logomark } from '../components/brand'
 import { BigScore, ResultGrid } from '../components/game'
 import { Card, Screen } from '../components/layout'
+import { track } from '../lib/analytics'
 import { api, linkEmail, type Finish } from '../lib/api'
 import { TYPE_NAME } from '../lib/format'
 
@@ -17,6 +18,8 @@ export default function FirstDone() {
   const [missing, setMissing] = useState(!state?.result && !sessionId)
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+
+  useEffect(() => { track('email_prompt_shown') }, [])
 
   // After a refresh the router state is gone; finish_session is idempotent, so ask again.
   useEffect(() => {
@@ -55,6 +58,7 @@ export default function FirstDone() {
             setStatus('sending')
             try {
               await linkEmail(email.trim())
+              track('email_saved')
               setStatus('sent')
             } catch {
               setStatus('error')

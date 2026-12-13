@@ -110,12 +110,66 @@ body.admin #root {
   outline-offset: 2px;
 }
 
+/* Skip link: invisible until focused by keyboard. */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 50;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ai);
+  color: var(--bg);
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* ── Motion (spec, Prompt 7) ─────────────────────────────────────────── */
+@keyframes fade-in { from { opacity: 0 } }
+@keyframes verdict-land { from { opacity: 0; transform: scale(1.15) } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(40px) } }
+@keyframes grow-x { from { transform: scaleX(0) } }
+@keyframes highlight-draw { from { background-size: 0% 100% } }
+@keyframes tile-pop { from { opacity: 0; transform: scale(0.6) } }
+/* First-card hint: the card moves 24px left and right every 1.4s until the first touch. */
+@keyframes nudge {
+  0%, 100% { transform: translateX(0) }
+  25% { transform: translateX(-24px) rotate(-1deg) }
+  75% { transform: translateX(24px) rotate(1deg) }
+}
+.anim-nudge { animation: nudge 1.4s ease-in-out infinite; }
+
+.anim-page { animation: fade-in 120ms ease-out both; }
+.anim-verdict { animation: verdict-land 180ms ease-out both; transform-origin: left center; }
+.anim-card { animation: slide-in-right 180ms ease-out both; }
+.anim-grow { animation: grow-x 300ms ease-out both; transform-origin: left; }
+.anim-grow-slow { animation: grow-x 500ms ease-out both; transform-origin: left; }
+.anim-tile { animation: tile-pop 160ms ease-out both; }
+.anim-highlight {
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: highlight-draw 140ms ease-out both;
+}
+
+/* Press feedback on every button. */
+button:not(:disabled), a[href] { transition: transform 80ms ease-out; }
+button:not(:disabled):active, a[href]:active { transform: scale(0.98); }
+
+/* Tap the reveal to jump to the final state. */
+.anim-skip *, .anim-skip { animation: none !important; }
+
+/* Off when the OS asks, or the player turned on Reduce motion in Settings. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+[data-reduce-motion='true'] *, [data-reduce-motion='true'] *::before, [data-reduce-motion='true'] *::after {
+  animation: none !important;
+  transition: none !important;
 }

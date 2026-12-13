@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { Wordmark } from '../components/brand'
 import { ChevronRight } from '../components/icons'
 import { Screen } from '../components/layout'
+import { track } from '../lib/analytics'
 import { api, type SharedRound } from '../lib/api'
 
 // /s/:token: works signed out, in any browser. Nobody is signed in until they tap Play now.
@@ -12,7 +13,9 @@ export default function SharedLanding() {
   const [missing, setMissing] = useState(false)
 
   useEffect(() => {
-    if (token) api.getShare(token).then(setShare).catch(() => setMissing(true))
+    if (!token) return
+    track('share_link_open', { token })
+    api.getShare(token).then(setShare).catch(() => setMissing(true))
   }, [token])
 
   if (missing) {

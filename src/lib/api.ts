@@ -52,6 +52,7 @@ export interface RoundItem {
   text_body: string | null
   caption: string | null
   duration_ms: number | null
+  peaks: number[] | null
 }
 
 export interface Round {
@@ -74,6 +75,7 @@ export interface Reveal {
     annotation: { x_pct?: number; y_pct?: number; t_ms?: number; phrases?: string[] } | null
   } | null
   transcript: string | null
+  alt_text: string | null
   crowd: { votes: number; pct: Partial<Record<Answer, number>> } | null
   learned_new_tell: boolean
   running_score: number

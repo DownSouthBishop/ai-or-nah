@@ -77,7 +77,14 @@ serve(Input, async ({ kind, token, resume_session_id }, req) => {
     sessionId = resumable.id
   } else if (kind === 'daily') {
     const daily = must(await admin.from('daily_sets').select('id, number').eq('day', localDate(player.tz)).maybeSingle())
-    if (!daily) throw new HttpError(404, 'no_daily')
+    if (!daily) {
+      // Tell admins once a day; the player is offered practice instead.
+      const today = new Date().toISOString().slice(0, 10)
+      const { count } = await admin.from('admin_alerts').select('id', { count: 'exact', head: true })
+        .eq('kind', 'no_daily').gte('created_at', today)
+      if (!count) await admin.from('admin_alerts').insert({ kind: 'no_daily', message: `No daily set exists for ${localDate(player.tz)}.` })
+      throw new HttpError(404, 'no_daily')
+    }
     dailyId = daily.id
     dailyNumber = daily.number
     const existing = must(await admin.from('sessions').select('id, finished_at')
@@ -112,7 +119,18 @@ serve(Input, async ({ kind, token, resume_session_id }, req) => {
   }
 
   if (!sessionId) {
-    const dayAgo = new Date(Date.now() - 86_400_000).toISOString()
+    // A media file that has gone missing skips its item, is logged, and files a report.
+    const withMedia = must(await admin.from('items').select('id, media_path').in('id', itemIds).not('media_path', 'is', null))
+    const found = await signedUrls(withMedia.map((i) => i.media_path))
+    const broken = withMedia.filter((i) => !found.has(i.media_path!)).map((i) => i.id)
+    if (broken.length) {
+      console.warn('missing media, skipping items', broken)
+      await admin.from('reports').insert(broken.map((item_id) => ({ item_id, player_id: uid, reason: 'broken' })))
+      itemIds = itemIds.filter((id) => !broken.includes(id))
+      if (!itemIds.length) throw new HttpError(503, 'no_items')
+    }
+
+    const dayAgo =new Date(Date.now() - 86_400_000).toISOString()
     const { count: started } = await admin.from('sessions').select('id', { count: 'exact', head: true })
       .eq('player_id', uid).gte('started_at', dayAgo)
     if ((started ?? 0) >= MAX_SESSIONS_PER_DAY) throw new HttpError(429, 'too_many_rounds')
@@ -132,7 +150,7 @@ serve(Input, async ({ kind, token, resume_session_id }, req) => {
 
   const order = must(await admin.from('session_items').select('item_id, position').eq('session_id', sessionId).order('position'))
   // Explicit column list: answers, tells, transcripts and annotations are never selected here.
-  const items = must(await admin.from('items').select('id, type, question, media_path, text_body, caption, duration_ms')
+  const items = must(await admin.from('items').select('id, type, question, media_path, text_body, caption, duration_ms, peaks')
     .in('id', order.map((o) => o.item_id)))
   const answered = must(await admin.from('swipes').select('item_id').eq('session_id', sessionId)).map((s) => s.item_id)
   const urls = await signedUrls(items.map((i) => i.media_path))
@@ -149,7 +167,7 @@ serve(Input, async ({ kind, token, resume_session_id }, req) => {
       return {
         id: i.id, type: i.type, question: i.question, position,
         media_url: i.media_path ? urls.get(i.media_path) ?? null : null,
-        text_body: i.text_body, caption: i.caption, duration_ms: i.duration_ms,
+        text_body: i.text_body, caption: i.caption, duration_ms: i.duration_ms, peaks: i.peaks,
       }
     }),
   }

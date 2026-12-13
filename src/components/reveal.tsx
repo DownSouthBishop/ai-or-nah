@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { track } from '../lib/analytics'
+import { playResult } from '../lib/feedback'
 import { sendReport, type Reveal as RevealData, type RoundItem } from '../lib/api'
 import { CrowdBar, type Answer } from './game'
 import { ChevronRight, FlagIcon } from './icons'
@@ -35,7 +37,7 @@ function Highlighted({ text, phrases }: { text: string; phrases: string[] }) {
     <>
       {text.split(re).map((part, i) =>
         phrases.some((p) => p.toLowerCase() === part.toLowerCase())
-          ? <mark key={i} className="border-b-2 border-ai bg-highlight px-[3px] py-px text-text">{part}</mark>
+          ? <mark key={i} className="anim-highlight border-b-2 border-ai bg-transparent px-[3px] py-px text-text" style={{ animationDelay: `${200 + (i >> 1) * 120}ms` }}>{part}</mark>
           : part,
       )}
     </>
@@ -48,7 +50,7 @@ function Evidence({ item, data }: { item: RoundItem; data: RevealData }) {
     return (
       <div className="relative h-[210px] overflow-hidden rounded-[20px] bg-surface-2">
         {item.media_url
-          ? <img src={item.media_url} alt="" className="size-full object-cover" />
+          ? <img src={item.media_url} alt={data.alt_text ?? 'The photo you just answered'} className="size-full object-cover" />
           : <span className="flex size-full items-center justify-center text-muted">Same photo</span>}
         {a?.x_pct !== undefined && a.y_pct !== undefined && (
           <span className="absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-ai"
@@ -63,7 +65,7 @@ function Evidence({ item, data }: { item: RoundItem; data: RevealData }) {
     const marker = a?.t_ms && item.duration_ms ? a.t_ms / item.duration_ms : undefined
     return (
       <div className="flex flex-col gap-3 rounded-[20px] bg-surface px-4 py-4">
-        <Waveform id={item.id} marker={marker} />
+        <Waveform id={item.id} peaks={item.peaks} marker={marker} />
         {data.transcript && <p className="text-[15px] leading-[1.45]">"{data.transcript}"</p>}
       </div>
     )
@@ -102,6 +104,7 @@ function ReportSheet({ itemId, onSent }: { itemId: string; onSent: (msg: string)
           setSending(true)
           try {
             await sendReport(itemId, reason)
+            track('report_sent', { item_id: itemId, reason })
             onSent('Thanks, we will look at it.')
           } catch {
             onSent('That did not send. Try again in a moment.')
@@ -140,7 +143,14 @@ export function RevealView({
   onToast: (msg: string) => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [])
+  const [skip, setSkip] = useState(false)
+  useEffect(() => {
+    heading.current?.focus()
+    // Sure and wrong gets the 'fooled' sting; a plain miss gets the softer wrong sound.
+    playResult(data.correct ? 'right' : confidence >= 35 ? 'fooled' : 'wrong')
+    track('reveal_seen', { item_id: item.id, correct: data.correct })
+    if (data.learned_new_tell && data.tell) track('tell_learned', { tell: data.tell.name })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once per reveal
 
   const word = WORD[data.correct_answer]
   const said = SAID[data.your_answer]
@@ -151,7 +161,8 @@ export function RevealView({
     : <p className="text-[13px] text-muted">You are among the first to answer this one.</p>
 
   return (
-    <>
+    // Tap anywhere to jump to the final state of the reveal animation.
+    <div className={`flex flex-1 flex-col gap-4 ${skip ? 'anim-skip' : ''}`} onClick={() => setSkip(true)}>
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-medium text-muted">Item {index + 1} of {total} · {TYPE_LABEL[item.type]}</span>
         <ReportSheet itemId={item.id} onSent={onToast} />
@@ -159,7 +170,7 @@ export function RevealView({
 
       <div aria-live="polite" className="flex flex-col gap-2">
         <p className={`caps ${scamQ ? 'text-text' : said.color}`}>You said {said.label}, {bandOf(confidence)}</p>
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[46px] leading-none font-extrabold tracking-[-1.5px] outline-none">
+        <h1 ref={heading} tabIndex={-1} className="anim-verdict font-display text-[46px] leading-none font-extrabold tracking-[-1.5px] outline-none">
           {OPENER[data.correct ? 'right' : 'wrong'][data.correct_answer]} It was <span className={word.color}>{word.text}</span>.
         </h1>
       </div>
@@ -189,6 +200,6 @@ export function RevealView({
           {isLast ? 'See my score' : 'Next'} <ChevronRight />
         </button>
       </div>
-    </>
+    </div>
   )
 }

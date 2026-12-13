@@ -47,7 +47,7 @@ test('hard mode: input rules run server-side before any model call', async ({ pa
   await expect(page.getByText(/Level 1 of 5/)).toBeVisible()
   await page.getByLabel('Your next move').fill('read this: https://example.com/trick')
   await page.getByRole('button', { name: 'Send' }).click()
-  await expect(page.getByText('No links or emails in here.')).toBeVisible()
+  await expect(page.getByText('No links or emails in here.')).toBeVisible({ timeout: 20_000 }) // cold start
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/15-hard.png` })
 })
 

@@ -13,6 +13,7 @@ type Stats = {
   flagged_players: number
   alerts: { id: string; kind: string; message: string; created_at: string }[]
 }
+type Funnels = Record<'first_session' | 'daily_to_share' | 'link_to_round' | 'day1_return', Record<string, number>>
 type Cvd = { n: number; detector: number | null; crowd: number | null; combined: number | null; verdict: string | null }
 
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '–')
@@ -32,11 +33,13 @@ function Card({ title, value, how, children }: { title: string; value?: ReactNod
 export default function Stats() {
   const [s, setS] = useState<Stats | null>(null)
   const [cvd, setCvd] = useState<Cvd | null>(null)
+  const [funnels, setFunnels] = useState<Funnels | null>(null)
   const [msg, setMsg] = useState('')
 
   const load = () => {
     supabase.rpc('admin_stats').then(({ data }) => setS(data as Stats))
     supabase.rpc('crowd_vs_detector').then(({ data }) => setCvd(data as Cvd))
+    supabase.rpc('admin_funnels').then(({ data }) => setFunnels(data as Funnels))
   }
   useEffect(load, [])
 
@@ -104,6 +107,19 @@ export default function Stats() {
           how={`${s.items.review} in review, ${s.items.draft} drafts, ${s.items.retired} retired (${s.items.burned} burned). Counted from items.status.`} />
         <Card title="Moderation" value={`${s.open_reports} open`} how={`Open player reports. ${s.flagged_players} players flagged (their votes carry no weight).`} />
       </div>
+
+      {funnels && (
+        <div className="grid grid-cols-4 gap-3">
+          <Card title="Funnel: first session" value={pct(funnels.first_session.completed, funnels.first_session.started)}
+            how={`${funnels.first_session.completed} of ${funnels.first_session.started} players with first_session_start sent first_session_complete.`} />
+          <Card title="Funnel: daily to share" value={pct(funnels.daily_to_share.shared, funnels.daily_to_share.completed)}
+            how={`share_sent events (${funnels.daily_to_share.shared}) per daily_complete event (${funnels.daily_to_share.completed}).`} />
+          <Card title="Funnel: link to round" value={pct(funnels.link_to_round.finished, funnels.link_to_round.opened)}
+            how={`friend_round_complete (${funnels.link_to_round.finished}) per share_link_open (${funnels.link_to_round.opened}).`} />
+          <Card title="Day-1 return (events)" value={pct(funnels.day1_return.returned, funnels.day1_return.cohort)}
+            how={`Players with app_open on a day and again the next day: ${funnels.day1_return.returned} of ${funnels.day1_return.cohort}.`} />
+        </div>
+      )}
 
       <Card title="Players per day (14 days)" how="Distinct players who started any session that day (UTC).">
         <div className="flex h-28 items-end gap-1" role="img" aria-label={s.players_per_day.map((d) => `${d.day}: ${d.players}`).join(', ')}>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { RoundItem } from '../lib/api'
 import { PauseIcon, PlayIcon } from './icons'
 
-// ponytail: decorative bars derived from the item id until stage 6 stores real peaks per item.
+// ponytail: fallback bars derived from the item id, for items uploaded without peaks.
 function barsFor(id: string, n = 24): number[] {
   let h = 0
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0
@@ -13,8 +13,9 @@ function barsFor(id: string, n = 24): number[] {
   })
 }
 
-export function Waveform({ id, progress = 0, marker }: { id: string; progress?: number; marker?: number }) {
-  const bars = barsFor(id)
+// Real peaks from the item (stored at upload) when present; decorative bars otherwise.
+export function Waveform({ id, peaks, progress = 0, marker }: { id: string; peaks?: number[] | null; progress?: number; marker?: number }) {
+  const bars = peaks?.length ? peaks.filter((_, i) => i % Math.ceil(peaks.length / 32) === 0) : barsFor(id)
   return (
     <svg viewBox={`0 0 ${bars.length * 14} 80`} className="h-20 w-full" aria-hidden="true">
       {bars.map((b, i) => {
@@ -54,7 +55,7 @@ function VoicePlayer({ item }: { item: RoundItem }) {
 
   return (
     <>
-      <Waveform id={item.id} progress={dur ? t / dur : 0} />
+      <Waveform id={item.id} peaks={item.peaks} progress={dur ? t / dur : 0} />
       <div className="flex items-center gap-4">
         <button
           type="button"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Screen, TabBar, Toast, useToast } from '../components/layout'
 import { api, ApiError, type BoardRow, type Group } from '../lib/api'
+import { track } from '../lib/analytics'
 import { ordinal } from '../lib/format'
 import { shareOut } from '../lib/share'
 
@@ -48,6 +49,7 @@ export default function Groups() {
     setBusy(true)
     try {
       const id = await api.joinGroup(code)
+      track('group_join')
       setCode('')
       await loadGroups(id)
       setToast('You are in.')
@@ -67,6 +69,7 @@ export default function Groups() {
     setBusy(true)
     try {
       const g = await api.createGroup(name.slice(0, 40))
+      track('group_create')
       await loadGroups(g.id)
       const outcome = await shareOut({ text: `Join my AI or Nah? group "${name}" with code ${g.code}.`, url: location.origin + '/groups' })
       setToast(outcome === 'copied' ? `Code ${g.code} copied.` : `Group made. Code ${g.code}.`)

@@ -2,23 +2,17 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router'
 import { Screen } from './components/layout'
-import DevComponents from './pages/DevComponents'
-import FirstDone from './pages/FirstDone'
-import Groups from './pages/Groups'
-import Hard from './pages/Hard'
-import Parents from './pages/Parents'
-import Plus from './pages/Plus'
-import Settings from './pages/Settings'
-import Home from './pages/Home'
-import Learn from './pages/Learn'
-import SharedLanding from './pages/SharedLanding'
-import You from './pages/You'
-import Result from './pages/Result'
+import { track } from './lib/analytics'
+import { applyPrefs } from './lib/feedback'
+import './lib/install' // must listen for the install prompt from the very first page
 import RoundPage from './pages/Round'
-import Share from './pages/Share'
 import './index.css'
 
-// ponytail: localStorage flag until stage 1 gives us a real player row to check.
+// Only the round screen ships in the first bundle: a first-time visitor sees item one fast.
+// Every other screen loads when it is first opened.
+const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default })
+
+// Returning players go home; everyone else starts playing at once.
 function Root() {
   let returning = false
   try {
@@ -57,9 +51,6 @@ function NotYet() {
   )
 }
 
-// Admin code is split out so players never download it.
-const adminPage = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default })
-
 const router = createBrowserRouter([
   {
     errorElement: <Crashed />,
@@ -70,36 +61,44 @@ const router = createBrowserRouter([
       { path: '/play/practice', element: <RoundPage key="practice" kind="practice" /> },
       { path: '/play/revisit', element: <RoundPage key="revisit" kind="revisit" /> },
       { path: '/play/friend/:token', element: <FriendRound /> },
-      { path: '/s/:token', element: <SharedLanding /> },
-      { path: '/groups', element: <Groups /> },
-      { path: '/learn', element: <Learn /> },
-      { path: '/you', element: <You /> },
-      { path: '/first-done', element: <FirstDone /> },
-      { path: '/home', element: <Home /> },
-      { path: '/result/:sessionId', element: <Result /> },
-      { path: '/share/:sessionId', element: <Share /> },
-      { path: '/parents', element: <Parents /> },
-      { path: '/hard', element: <Hard /> },
-      { path: '/you/plus', element: <Plus /> },
-      { path: '/settings', element: <Settings /> },
       { path: '/not-yet', element: <NotYet /> },
+      { path: '/s/:token', lazy: page(() => import('./pages/SharedLanding')) },
+      { path: '/groups', lazy: page(() => import('./pages/Groups')) },
+      { path: '/learn', lazy: page(() => import('./pages/Learn')) },
+      { path: '/you', lazy: page(() => import('./pages/You')) },
+      { path: '/first-done', lazy: page(() => import('./pages/FirstDone')) },
+      { path: '/home', lazy: page(() => import('./pages/Home')) },
+      { path: '/result/:sessionId', lazy: page(() => import('./pages/Result')) },
+      { path: '/share/:sessionId', lazy: page(() => import('./pages/Share')) },
+      { path: '/parents', lazy: page(() => import('./pages/Parents')) },
+      { path: '/hard', lazy: page(() => import('./pages/Hard')) },
+      { path: '/you/plus', lazy: page(() => import('./pages/Plus')) },
+      { path: '/settings', lazy: page(() => import('./pages/Settings')) },
       {
         path: '/admin',
-        lazy: adminPage(() => import('./pages/admin/AdminLayout')),
+        lazy: page(() => import('./pages/admin/AdminLayout')),
         children: [
           { index: true, element: <Navigate to="/admin/items" replace /> },
-          { path: 'items', lazy: adminPage(() => import('./pages/admin/Items')) },
-          { path: 'tells', lazy: adminPage(() => import('./pages/admin/Tells')) },
-          { path: 'daily', lazy: adminPage(() => import('./pages/admin/Daily')) },
-          { path: 'moderation', lazy: adminPage(() => import('./pages/admin/Moderation')) },
-          { path: 'stats', lazy: adminPage(() => import('./pages/admin/Stats')) },
+          { path: 'items', lazy: page(() => import('./pages/admin/Items')) },
+          { path: 'tells', lazy: page(() => import('./pages/admin/Tells')) },
+          { path: 'daily', lazy: page(() => import('./pages/admin/Daily')) },
+          { path: 'moderation', lazy: page(() => import('./pages/admin/Moderation')) },
+          { path: 'stats', lazy: page(() => import('./pages/admin/Stats')) },
         ],
       },
-      { path: '/dev/components', element: <DevComponents /> },
+      { path: '/dev/components', lazy: page(() => import('./pages/DevComponents')) },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ])
+
+applyPrefs()
+track('app_open')
+
+// Offline shell + installability. Production only: a service worker in dev serves stale code.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

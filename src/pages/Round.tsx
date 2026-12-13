@@ -7,7 +7,12 @@ import { Screen, Toast, useToast } from '../components/layout'
 import { RevealView } from '../components/reveal'
 import { SwipeDeck } from '../components/swipe'
 import { AgeGate } from '../components/age-gate'
+import { track } from '../lib/analytics'
 import { api, ApiError, type Reveal, type Round, type RoundItem, type RoundKind } from '../lib/api'
+import type { InputKind } from '../components/swipe'
+
+const COMPLETE_EVENT: Partial<Record<RoundKind, string>> = { first: 'first_session_complete', daily: 'daily_complete', friend: 'friend_round_complete' }
+const START_EVENT: Partial<Record<RoundKind, string>> = { first: 'first_session_start', daily: 'daily_start' }
 
 const QUESTION: Record<string, string> = {
   'photo:ai_or_real': 'Real photo, or AI?',
@@ -59,6 +64,7 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
     setPhase('finishing')
     try {
       const result = await api.finishSession(r.session_id)
+      if (COMPLETE_EVENT[kind]) track(COMPLETE_EVENT[kind]!, { score: result.score, total: result.total })
       store.del(storeKey(kind, token))
       try { localStorage.setItem('aon_returning', '1') } catch { /* storage blocked */ }
       if (kind === 'first') {
@@ -83,6 +89,7 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
         store.set(storeKey(kind, token), r.session_id)
         const next = r.items.findIndex((i) => !r.answered.includes(i.id))
         setRound(r)
+        if (START_EVENT[kind] && !r.answered.length) track(START_EVENT[kind]!)
         if (next === -1) {
           void finish(r)
           return
@@ -103,19 +110,25 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
     return () => { cancelled = true }
   }, [kind, token, navigate, finish])
 
-  useEffect(() => { shownAt.current = performance.now() }, [index])
+  useEffect(() => {
+    shownAt.current = performance.now()
+    const shown = round?.items[index]
+    if (shown && phase === 'answer') track('item_shown', { item_id: shown.id, type: shown.type, position: shown.position })
+  }, [index, round]) // eslint-disable-line react-hooks/exhaustive-deps -- once per item
 
   const item = round?.items[index]
   const isLast = !!round && index === round.items.length - 1
 
-  const onCommit = useCallback(async (answer: Answer, conf: number) => {
+  const onCommit = useCallback(async (answer: Answer, conf: number, input: InputKind) => {
     if (!round || !item) return
+    const latency = Math.round(performance.now() - shownAt.current)
+    track('swipe', { item_id: item.id, confidence: conf, latency_ms: latency, input })
     setPhase('submitting')
     setConfidence(conf)
     try {
       const data = await api.submitSwipe({
         session_id: round.session_id, item_id: item.id, answer, confidence: conf,
-        latency_ms: Math.round(performance.now() - shownAt.current),
+        latency_ms: latency,
       })
       setReveal(data)
       setPhase('reveal')
@@ -149,7 +162,9 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
   }, [phase, onNext])
 
   if (phase === 'error') {
-    const msg = ERRORS[error] ?? { title: 'Something went wrong.', body: 'Check your connection and try again.' }
+    const msg = !navigator.onLine
+      ? { title: 'You are offline.', body: 'Rounds need a connection. Your streak is safe; play when you are back online.' }
+      : ERRORS[error] ?? { title: 'Something went wrong.', body: 'Check your connection and try again.' }
     return (
       <Screen className="justify-center">
         <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">{msg.title}</h1>

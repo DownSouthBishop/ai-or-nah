@@ -23,7 +23,7 @@ serve(Input, async ({ session_id, item_id, answer, confidence, latency_ms }, req
   if (!slot) throw new HttpError(404, 'item_not_in_session')
 
   const item = must(await admin.from('items')
-    .select('question, transcript, tell_annotation, tells(id, name, explanation, action_text, verified)')
+    .select('question, transcript, alt_text, tell_annotation, tells(id, name, explanation, action_text, verified)')
     .eq('id', item_id).single())
   const valid = VALID[item.question as keyof typeof VALID] as readonly string[]
   if (!valid.includes(answer)) throw new HttpError(400, 'answer_does_not_fit_question')
@@ -68,6 +68,7 @@ serve(Input, async ({ session_id, item_id, answer, confidence, latency_ms }, req
       ? { name: tell.name, explanation: tell.explanation, action_text: tell.action_text, annotation: item.tell_annotation }
       : null,
     transcript: item.transcript,
+    alt_text: item.alt_text, // only now: before the answer a photo's alt is just "Photo item"
     crowd,
     learned_new_tell: learnedNew,
     running_score: count ?? 0,

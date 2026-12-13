@@ -7,7 +7,7 @@ export type Theme = 'ink' | 'hard' | 'paper'
 // Every screen root: flex column, gap 16, padding 28/20/24, themed via data-theme.
 export function Screen({ theme = 'ink', className = '', children, ...rest }: { theme?: Theme; className?: string; children: ReactNode } & HTMLAttributes<HTMLElement>) {
   return (
-    <main data-theme={theme} {...rest} className={`flex flex-1 flex-col gap-4 bg-bg px-5 pt-7 pb-6 text-text ${className}`}>
+    <main id="main" tabIndex={-1} data-theme={theme} {...rest} className={`anim-page flex flex-1 flex-col gap-4 bg-bg px-5 pt-7 pb-6 text-text outline-none ${className}`}>
       {children}
     </main>
   )

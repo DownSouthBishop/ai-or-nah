@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ChevronLeft } from '../components/icons'
 import { Screen, Toast, useToast } from '../components/layout'
+import { track } from '../lib/analytics'
 import { api, supabase, type Settings as SettingsData } from '../lib/api'
+import { setPrefs } from '../lib/feedback'
 
 type Key = 'sound_on' | 'haptics_on' | 'reduce_motion' | 'reminder_on' | 'share_data_opt_in'
 
@@ -29,7 +31,8 @@ export default function Settings() {
     setS({ ...s, [key]: value })
     try {
       await api.updateSettings({ [key]: value })
-      if (key === 'reduce_motion') document.documentElement.dataset.reduceMotion = String(value)
+      setPrefs({ [key]: value }) // sound, haptics and motion apply immediately
+      track('settings_changed', { key })
     } catch {
       setS((cur) => (cur ? { ...cur, [key]: !value } : cur))
       setToast('Could not save. Try again.')

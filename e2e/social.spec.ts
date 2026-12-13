@@ -75,7 +75,7 @@ test('groups: create a group, a second player joins by code', async ({ page, bro
 test('learn and you: learned tells open a sheet, profile shows rank and stats', async ({ page }) => {
   await playFirst(page)
   await page.goto('/learn')
-  await expect(page.getByText(/\d+ of 12/)).toBeVisible()
+  await expect(page.getByText(/^\d+ of \d+$/)).toBeVisible() // total = verified tells, which tests can change
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/11-learn.png` })
   const chip = page.locator('ul button').first()
   const name = await chip.textContent()

@@ -1,4 +1,24 @@
+import { useEffect, useState } from 'react'
+import { reduceMotion } from '../lib/feedback'
 import { ChevronLeft, ChevronRight } from './icons'
+
+// Counts up from 0 over 600ms (instant when motion is reduced).
+function useCountUp(target: number, ms = 600): number {
+  const [n, setN] = useState(() => (reduceMotion() ? target : 0))
+  useEffect(() => {
+    if (reduceMotion()) return
+    let raf = 0
+    const start = performance.now()
+    const step = (t: number) => {
+      const p = Math.min(1, (t - start) / ms)
+      setN(Math.round(target * (1 - (1 - p) ** 3)))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return n
+}
 
 export type Answer = 'ai' | 'real' | 'scam' | 'legit'
 
@@ -82,23 +102,25 @@ export function CrowdBar({ leftLabel, rightLabel, leftPct }: { leftLabel: string
         <span>{rightLabel}: {100 - left}%</span>
       </div>
       <div className="flex h-3.5 gap-[3px]" aria-hidden="true">
-        <span className="rounded-[7px] bg-nah" style={{ flexBasis: `${left}%` }} />
-        <span className="flex-1 rounded-[7px] bg-ai" />
+        <span className="anim-grow rounded-[7px] bg-nah" style={{ flexBasis: `${left}%`, animationDelay: "350ms" }} />
+        <span className="anim-grow flex-1 rounded-[7px] bg-ai" style={{ animationDelay: "350ms" }} />
       </div>
     </div>
   )
 }
 
 export function BigScore({ score, total, size = 96 }: { score: number; total: number; size?: number }) {
+  const shown = useCountUp(score)
   return (
     <p className="font-display leading-[0.95] font-extrabold tracking-[-4px]" style={{ fontSize: size }}
       aria-label={`${score} out of ${total}`}>
-      {score}<span className="text-muted">/{total}</span>
+      {shown}<span className="text-muted">/{total}</span>
     </p>
   )
 }
 
 // Right = filled text color; wrong = 2px dashed orange outline, no fill.
+// Tiles fill in answer order, 40ms apart.
 export function ResultGrid({ results, labels, tile = 36, radius = 8 }: { results: boolean[]; labels?: string[]; tile?: number; radius?: number }) {
   const right = results.filter(Boolean).length
   const aria = labels
@@ -109,8 +131,8 @@ export function ResultGrid({ results, labels, tile = 36, radius = 8 }: { results
       {results.map((r, i) => (
         <span
           key={i}
-          style={{ height: tile, borderRadius: radius }}
-          className={`flex flex-1 items-center justify-center text-[13px] font-semibold ${
+          style={{ height: tile, borderRadius: radius, animationDelay: `${200 + i * 40}ms` }}
+          className={`anim-tile flex flex-1 items-center justify-center text-[13px] font-semibold ${
             r ? 'bg-text text-bg' : 'border-2 border-dashed border-nah text-nah'
           }`}
         >

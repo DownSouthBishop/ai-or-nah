@@ -4,6 +4,7 @@ import { Logomark } from '../components/brand'
 import { CloseIcon } from '../components/icons'
 import { Screen, Toast, useToast } from '../components/layout'
 import { api, type Finish, type Share as ShareData } from '../lib/api'
+import { track } from '../lib/analytics'
 import { shareOut } from '../lib/share'
 
 export default function Share() {
@@ -20,6 +21,7 @@ export default function Share() {
 
   useEffect(() => {
     if (!sessionId) return
+    track('share_open')
     Promise.all([seed.current ?? api.finishSession(sessionId), api.createShare(sessionId)])
       .then(([r, s]) => {
         setResult(r)
@@ -46,6 +48,7 @@ export default function Share() {
     setBusy(true)
     try {
       const outcome = await shareOut({ text, url: share.url, node: withImage ? frame.current : null })
+      if (outcome !== 'cancelled') track('share_sent', { channel: outcome === 'copied' ? 'copy' : 'image' })
       if (outcome === 'copied') setToast('Link copied.')
     } catch {
       setToast('Sharing did not work here. Try Copy link.')
@@ -57,6 +60,7 @@ export default function Share() {
   const copy = async () => {
     if (!share) return
     await navigator.clipboard.writeText(share.url)
+    track('share_sent', { channel: 'copy' })
     setToast('Link copied.')
   }
 

@@ -15,6 +15,13 @@ Input is validated with zod; bad input returns `400 bad_input`.
 | `create_share` | `{session_id}` | `{token, url, fooled{item_id, fooled_pct, blur_url}\|null}` | `404 session_not_finished` |
 | `get_share` (public) | `{token}` | `{sharer_name, score, total, daily_id, daily_number}` | `404 share_not_found` |
 
+More functions (same conventions): `get_profile`, `get_learn` (signed in); `hard_mode_chat {level, message}`
+→ `{reply, success, attempts_left}` (secret never sent; errors `plus_required`, `level_locked`,
+`out_of_attempts`, `slow_down`, `vault_offline`); `create_checkout` → `{url}`; `account {action:
+restore|portal|delete}`; `stripe_webhook` (public, signature-verified). `get_round` also accepts
+`kind: revisit|parents` and `resume_session_id`, limits 30 session starts a day, skips items whose media
+file is missing (files a report), and raises an admin alert when no daily exists.
+
 SQL RPCs (call with `supabase.rpc`, signed in): `create_group(p_name)`, `join_group(p_code)`,
 `get_leaderboard(p_group_id, p_daily_id)`. `build_daily(p_days)` is service-role only and runs
 nightly at 00:15 UTC via pg_cron.

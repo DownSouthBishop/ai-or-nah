@@ -93,6 +93,7 @@ run('backend security and flow', { timeout: 60_000 }, () => {
     const prov = { source: 'a', generator: 'a', verified_by: 'a', license: 'a', consent: 'a', created_on: 'a' }
     const unverified = await svc.from('items').insert({ type: 'text', question: 'scam_or_legit', difficulty: 1, provenance: prov, status: 'live', tell_id: tell!.id })
     expect(unverified.error?.message).toMatch(/verified tell/)
+    await svc.from('tells').delete().eq('id', tell!.id) // leave no test tells behind
   })
 
   it('anonymous players cannot read content tables or answers', async () => {

@@ -4,6 +4,8 @@ import { BigScore, ResultGrid } from '../components/game'
 import { Screen, Toast, useToast } from '../components/layout'
 import { api, type Finish } from '../lib/api'
 import { numberWord, plural, TYPE_NAME } from '../lib/format'
+import { track } from '../lib/analytics'
+import { canOfferInstall, dismissInstall, offerInstall } from '../lib/install'
 import { shareOut } from '../lib/share'
 
 function calibrationLine(r: Finish): string | null {
@@ -24,6 +26,8 @@ export default function Result() {
   const [failed, setFailed] = useState(false)
   const [sending, setSending] = useState(false)
   const [toast, setToast] = useToast()
+  // Offered once, after a finished daily, only where the browser supports installing.
+  const [install, setInstall] = useState(() => canOfferInstall())
 
   useEffect(() => {
     if (result || !sessionId) return
@@ -51,6 +55,7 @@ export default function Result() {
       const share = await api.createShare(sessionId!)
       const text = `AI or Nah?${result.daily_number ? ` Daily ${result.daily_number}.` : ''} ${result.score}/${result.total}. Beat me.`
       const outcome = await shareOut({ text, url: share.url })
+      if (outcome !== 'cancelled') track('share_sent', { channel: outcome === 'copied' ? 'copy' : 'link' })
       if (outcome === 'copied') setToast('Link copied.')
     } catch {
       setToast('Could not make a link. Try again.')
@@ -87,7 +92,7 @@ export default function Result() {
       {rank.next_name && (
         <div className="h-2 overflow-hidden rounded bg-surface-2" role="progressbar" aria-label={`Progress to ${rank.next_name}`}
           aria-valuenow={rank.progress_pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full rounded bg-ai" style={{ width: `${rank.progress_pct}%` }} />
+          <div className="anim-grow-slow h-full rounded bg-ai" style={{ width: `${rank.progress_pct}%`, animationDelay: '300ms' }} />
         </div>
       )}
 
@@ -104,6 +109,14 @@ export default function Result() {
         <div className="flex items-center gap-4 rounded-[20px] bg-surface px-4 py-3.5">
           <img src={result.tomorrow_teaser.blur_url} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
           <p className="text-[15px]"><strong>Tomorrow's hardest</strong> fooled most players yesterday. It is item ten, so you can come back for it.</p>
+        </div>
+      )}
+
+      {install && daily && (
+        <div className="flex items-center gap-3 rounded-[20px] bg-surface px-4 py-3">
+          <p className="flex-1 text-[15px]">Add AI or Nah? to your home screen for tomorrow's ten.</p>
+          <button type="button" onClick={() => { void offerInstall(); setInstall(false) }} className="h-11 rounded-2xl bg-text px-4 font-bold text-bg">Add</button>
+          <button type="button" aria-label="Not now" onClick={() => { dismissInstall(); setInstall(false) }} className="h-11 px-2 text-muted">Not now</button>
         </div>
       )}
 

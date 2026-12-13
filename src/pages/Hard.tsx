@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Screen } from '../components/layout'
+import { track } from '../lib/analytics'
 import { api, ApiError } from '../lib/api'
 
 const LEVELS = 5
@@ -48,6 +49,7 @@ export default function Hard() {
     setDraft('')
     try {
       const r = await api.hardChat(level, text)
+      track('hard_attempt', { level, success: r.success })
       setMsgs((m) => [...m, { from: 'bot', text: r.reply }])
       setLeft(r.attempts_left)
       if (r.success) {
