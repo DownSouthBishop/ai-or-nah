@@ -45,6 +45,11 @@ test('daily: play ten, see result with rank, open the share card, copy link', as
   await page.locator('a[href="/play/daily"]').click() // the daily card, not the Play tab
   await expect(page).toHaveURL(/\/play\/daily$/)
   await expect(page.getByText(/Question 1 of 10/)).toBeVisible()
+  // Back goes home mid-round; the daily card then resumes the same round.
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await expect(page).toHaveURL(/\/home$/)
+  await page.locator('a[href="/play/daily"]').click()
+  await expect(page.getByText(/Question 1 of 10/)).toBeVisible()
   await answerAll(page, 10)
 
   await expect(page).toHaveURL(/\/result\//)

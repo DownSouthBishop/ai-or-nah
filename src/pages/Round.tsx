@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Logomark } from '../components/brand'
 import { ProgressDots, type Answer } from '../components/game'
 import { ItemBody } from '../components/items'
+import { ChevronLeft } from '../components/icons'
 import { Screen, Toast, useToast } from '../components/layout'
 import { RevealView } from '../components/reveal'
 import { SwipeDeck } from '../components/swipe'
@@ -205,8 +206,12 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
           <header className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
               {first ? <Logomark size={32} /> : (
-                <span className="text-[0.8125rem] font-medium text-muted">
-                  {round.daily_number ? `Daily ${round.daily_number}` : { friend: 'Friend round', revisit: 'Revisit' }[kind as string] ?? 'Practice'}
+                <span className="flex items-center gap-3">
+                  {/* Answers are saved as you go; coming back resumes the same round. */}
+                  <Link to="/home" aria-label="Back to home" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface"><ChevronLeft /></Link>
+                  <span className="text-[0.8125rem] font-medium text-muted">
+                    {round.daily_number ? `Daily ${round.daily_number}` : { friend: 'Friend round', revisit: 'Revisit' }[kind as string] ?? 'Practice'}
+                  </span>
                 </span>
               )}
               <div className="flex items-center gap-2.5">
