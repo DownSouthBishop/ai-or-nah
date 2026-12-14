@@ -47,6 +47,8 @@ test('friend link: signed-out friend plays the same round and gets a head-to-hea
   await expect(friend).toHaveURL(/\/result\//)
   await expect(friend.getByText(/You \d\/3 · Your friend \d\/3/)).toBeVisible()
   await expect(friend.getByRole('button', { name: 'Send yours back' })).toBeVisible()
+  // The soft email ask follows a friend's first round (spec, Prompt 4).
+  await expect(friend.getByRole('heading', { name: 'Save your streak' })).toBeVisible()
   await friendCtx.close()
 })
 

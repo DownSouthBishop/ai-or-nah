@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { BigScore, ResultGrid } from '../components/game'
+import { EmailAsk } from '../components/email-ask'
 import { Screen, Toast, useToast } from '../components/layout'
-import { api, type Finish } from '../lib/api'
+import { api, supabase, type Finish } from '../lib/api'
 import { numberWord, plural, TYPE_NAME } from '../lib/format'
 import { track } from '../lib/analytics'
 import { canOfferInstall, dismissInstall, offerInstall } from '../lib/install'
@@ -26,6 +27,8 @@ export default function Result() {
   const [failed, setFailed] = useState(false)
   const [sending, setSending] = useState(false)
   const [toast, setToast] = useToast()
+  const [anonymous, setAnonymous] = useState(false)
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setAnonymous(!!data.user?.is_anonymous)) }, [])
   // Offered once, after a finished daily, only where the browser supports installing.
   const [install, setInstall] = useState(() => canOfferInstall())
 
@@ -118,6 +121,10 @@ export default function Result() {
           <button type="button" onClick={() => { void offerInstall(); setInstall(false) }} className="h-11 rounded-2xl bg-text px-4 font-bold text-bg">Add</button>
           <button type="button" aria-label="Not now" onClick={() => { dismissInstall(); setInstall(false) }} className="h-11 px-2 text-muted">Not now</button>
         </div>
+      )}
+
+      {result.opponent && anonymous && (
+        <EmailAsk body="You just played your first round. Add an email so your streak and rank follow you." />
       )}
 
       <div className="mt-auto flex flex-col gap-3">
