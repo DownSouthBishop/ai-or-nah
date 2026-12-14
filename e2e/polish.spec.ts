@@ -77,6 +77,44 @@ test('plus perks: history charts and badge for Plus, server-side gated for free 
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/19-you-plus.png`, fullPage: true })
 })
 
+test('appearance: light mode applies, persists, follows system; hard mode stays dark', async ({ page }) => {
+  const shot = (n: string) => process.env.SHOTS_DIR ? page.screenshot({ path: `${process.env.SHOTS_DIR}/${n}.png` }) : null
+  const html = page.locator('html')
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+
+  await page.goto('/settings')
+  await page.locator('label', { hasText: /^Light$/ }).click() // what a tap hits
+  await expect(html).toHaveAttribute('data-mode', 'light')
+  expect(await bg()).toBe('rgb(246, 245, 241)')
+  await shot('20-light-settings')
+
+  await page.reload() // persists, and is applied before the app script runs
+  await expect(html).toHaveAttribute('data-mode', 'light')
+  await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked()
+
+  await page.goto('/play/first')
+  await expect(page.getByRole('heading', { name: /Real photo, or AI\?/ })).toBeVisible()
+  await shot('21-light-round')
+  await page.getByRole('button', { name: /^(AI|Scam)$/ }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+  await shot('22-light-reveal')
+
+  // Hard mode keeps its own dark theme even in light mode.
+  await page.goto('/hard')
+  await expect(page.getByText(/Level \d of 5/)).toBeVisible()
+  expect(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(20, 22, 14)')
+
+  // System follows the device setting.
+  await page.goto('/settings')
+  await page.locator('label', { hasText: /^System$/ }).click() // what a tap hits
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(html).toHaveAttribute('data-mode', 'dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(html).toHaveAttribute('data-mode', 'light')
+  await page.locator('label', { hasText: /^Dark$/ }).click() // what a tap hits
+  await expect(html).toHaveAttribute('data-mode', 'dark')
+})
+
 test('keyboard: the skip link is the first stop and jumps to the content', async ({ page }) => {
   await page.goto('/play/first')
   await expect(page.getByRole('heading', { name: /Real photo, or AI\?/ })).toBeVisible()

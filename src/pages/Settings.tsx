@@ -5,8 +5,11 @@ import { Screen, Toast, useToast } from '../components/layout'
 import { track } from '../lib/analytics'
 import { api, supabase, type Settings as SettingsData } from '../lib/api'
 import { setPrefs } from '../lib/feedback'
+import { getAppearance, setAppearance, type Appearance } from '../lib/theme'
 
 type Key = 'sound_on' | 'haptics_on' | 'reduce_motion' | 'reminder_on' | 'share_data_opt_in'
+
+const APPEARANCES: [Appearance, string][] = [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']]
 
 const TOGGLES: [Key, string][] = [
   ['sound_on', 'Sound'],
@@ -20,6 +23,7 @@ export default function Settings() {
   const [s, setS] = useState<SettingsData | null>(null)
   const [toast, setToast] = useToast()
   const [deleting, setDeleting] = useState(false)
+  const [appearance, setAppearanceState] = useState<Appearance>(getAppearance)
   const confirm = useRef<HTMLDialogElement>(null)
 
   useEffect(() => { api.getSettings().then(setS).catch(() => setToast('Could not load settings.')) }, [setToast])
@@ -76,7 +80,23 @@ export default function Settings() {
         <h1 className="font-display text-[30px] font-extrabold tracking-[-1px]">Settings</h1>
       </header>
 
-      <div className="flex flex-col divide-y divide-[#2A2A33] rounded-[20px] bg-surface px-4 py-1">
+      <fieldset className="flex flex-col gap-2 rounded-[20px] bg-surface p-4">
+        <legend className="sr-only">Appearance</legend>
+        <span className="text-base font-medium" aria-hidden>Appearance</span>
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1">
+          {APPEARANCES.map(([value, label]) => (
+            <label key={value}
+              className={`flex h-11 cursor-pointer items-center justify-center rounded-xl text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ai ${appearance === value ? 'bg-text text-bg' : 'text-muted'}`}>
+              <input type="radio" name="appearance" value={value} checked={appearance === value} className="sr-only"
+                onChange={() => { setAppearance(value); setAppearanceState(value); track('settings_changed', { key: 'appearance' }) }} />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted">Saved on this device. System follows your phone's light or dark setting.</p>
+      </fieldset>
+
+      <div className="flex flex-col divide-y divide-surface-2 rounded-[20px] bg-surface px-4 py-1">
         {TOGGLES.map(([k, l]) => row(k, l))}
       </div>
 

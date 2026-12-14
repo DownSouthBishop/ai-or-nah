@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-
 import { Screen } from './components/layout'
 import { track } from './lib/analytics'
 import { applyPrefs } from './lib/feedback'
+import './lib/theme' // apply the saved appearance and follow system changes
 import './lib/install' // must listen for the install prompt from the very first page
 import RoundPage from './pages/Round'
 import './index.css'

@@ -18,7 +18,30 @@
   --on-accent: #0f0f13;
 }
 
+/* Light mode (Settings > Appearance, or the system setting). Restyles the ink theme only:
+   hard mode keeps its dark vault look and parents mode is already light. Blue and orange are
+   deepened so every text pair still clears 4.5:1 on the light surfaces. */
+:root[data-mode='light'],
+[data-mode='light'] [data-theme='ink'] {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #e9e7ef;
+  --text: #16161b;
+  --muted: #55546a;
+  --line: #8b8a99;
+  --line-soft: #c9c7d4;
+  --ai: #2f5fd0;
+  --nah: #b93d0b;
+  --highlight: #dce6ff;
+  --accent: #2f5fd0;
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
 [data-theme='hard'] {
+  --ai: #6e9bff; /* hard mode stays dark in either mode */
+  --nah: #ff9650;
+  --highlight: #2b3a66;
   --bg: #14160e;
   --surface: #1f2216;
   --surface-2: #2c3020;
@@ -73,12 +96,12 @@
 
 html {
   color-scheme: dark;
-  background: #0f0f13;
+  background: var(--bg);
 }
 
 body {
   margin: 0;
-  background: #0f0f13;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -95,7 +118,7 @@ body {
 
 @media (min-width: 431px) {
   #root {
-    border-inline: 1px solid #2a2a33;
+    border-inline: 1px solid var(--surface-2);
   }
 }
 

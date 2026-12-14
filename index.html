@@ -7,6 +7,14 @@
     <meta name="theme-color" content="#0F0F13" />
     <meta name="description" content="Get harder to scam, two minutes a day. Photos, voices and messages: AI or real?" />
     <title>AI or Nah? Spot the fake in two minutes a day</title>
+    <script>
+      // Appearance before first paint (no flash). Mirrors src/lib/theme.ts.
+      try {
+        var a = localStorage.getItem('aon_appearance')
+        var light = a === 'light' || (a === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
+        if (light) document.documentElement.dataset.mode = 'light'
+      } catch (e) {}
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-any-192.png" />
