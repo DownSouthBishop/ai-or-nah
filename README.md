@@ -25,7 +25,7 @@ npm run dev                  # http://127.0.0.1:5173
 ```
 npm test                 # unit: game rules, vault guards (23)
 npm run test:backend     # security + flow against a Supabase project (needs SUPABASE_* env, see tests/)
-npm run test:e2e         # Playwright in real Chrome against the dev server + hosted backend (24)
+npm run test:e2e         # Playwright in real Chrome against the dev server + hosted backend (23)
 ```
 
 Tests create anonymous players and sample data. Never point them at a project with real players.
