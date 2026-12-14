@@ -51,8 +51,12 @@ test('plus perks: history charts and badge for Plus, server-side gated for free 
   if (!existing) {
     const { data: last } = await svc.from('daily_sets').select('number').order('number', { ascending: false }).limit(1).maybeSingle()
     const { data: set } = await svc.from('daily_sets').insert({ day: today, number: (last?.number ?? 0) + 1 }).select('id').single()
-    const { data: live } = await svc.from('items').select('id').eq('status', 'live').limit(10)
-    await svc.from('daily_set_items').insert(live!.map((i, n) => ({ daily_id: set!.id, position: n + 1, item_id: i.id })))
+    const live = []
+    for (const [type, n] of [['photo', 4], ['voice', 3], ['text', 3]] as const) {
+      const { data } = await svc.from('items').select('id').eq('status', 'live').eq('type', type).limit(n)
+      live.push(...data!)
+    }
+    await svc.from('daily_set_items').insert(live.map((i, n) => ({ daily_id: set!.id, position: n + 1, item_id: i.id })))
   }
 
   // Make this player Plus (as the Stripe webhook would) and play today's daily.
