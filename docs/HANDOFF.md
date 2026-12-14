@@ -1,4 +1,4 @@
-# AI or Nah? Handoff brief (December 14, 2026)
+# AI or Nah? Handoff brief (updated December 14, 2026, evening)
 
 For KaiyzerCal, written so an assistant can break it down. It covers what the product is, what is built,
 what is left before launch, the exact steps for each item, and the rules to follow. No keys or passwords
@@ -43,11 +43,15 @@ review theirs. The older "You have been invited" email can be ignored if it expi
 - Game: swipe with confidence, reveals with tells, first session, daily, practice, revisit, friend rounds,
   share cards and link previews, groups with live leaderboard, Learn and You pages, ranks, streaks, freezes.
 - Modes: parents (plain scam-or-legit), hard (vault bot, five levels), Plus (Stripe checkout and portal).
+  Home shows Practice, Groups, Protect your parents and Hard mode cards from the start.
+- Positioning: scams first. The daily is 3 photo, 3 voice, 4 text; copy and link previews lead with
+  "Get harder to scam".
 - Admin: items editor (media metadata stripped, two-admin publish rule, "Preview as player"), tells with
   evidence rules, daily sets, moderation of reports, stats and funnels.
-- Platform: anonymous play with email upgrade, light/dark mode, installable app, offline screen, daily
+- Platform: anonymous play with email upgrade, player sign-in on any device (email code: "Have an account?
+  Sign in" on the first screen, You page, Settings > Account, plus Sign out), light/dark mode, installable app, offline screen, daily
   reminder push notification, time-zone prompt, text that scales with phone font size, accessibility checks.
-- Tests: 23 unit, 15 backend, 27 browser tests, all passing on December 14.
+- Tests: 23 unit, 15 backend, 29 browser tests, all passing on December 14.
 
 ## 4. What is left before launch
 
@@ -87,13 +91,18 @@ Ordered by what unblocks the most. Each has a GitHub issue with the same details
   `https://qqhbgjzntveookubeggz.supabase.co/functions/v1/stripe_webhook`; add its signing secret as
   `STRIPE_WEBHOOK_SECRET`. Test a purchase with card 4242 4242 4242 4242, then restore and cancel.
 
-### E. Custom domain (#8)
-- Hosting is done. Buy a domain, add it in Cloudflare Pages → Custom domains, then update Supabase Auth
+### E. Custom domain (#8): now a launch blocker, together with F
+- Hosting is done. The domain is also needed to send email (F). Buy a domain, add it in Cloudflare Pages → Custom domains, then update Supabase Auth
   Site URL and redirect URLs and the `APP_URL` secret to the new domain.
 
-### F. Email sender and plan (#11)
-- Set up a custom SMTP sender for sign-in emails (the default Supabase sender has a low limit) and move the
-  Supabase org to Pro (about $25/month) before real players arrive.
+### F. Email sender and plan (#11): launch blocker
+- Supabase's built-in sender only delivers to the project team, about 2 emails an hour. Until a custom
+  sender is connected, real players cannot receive sign-in codes or "save your progress" emails.
+- Steps: buy the domain (E), create a Resend account (free tier is enough for the pilot) and add its DNS
+  records in Cloudflare, then enter the SMTP details in Supabase → Authentication → Emails → SMTP settings.
+- Then edit the **Magic Link** email template and add `<p>Your code: <strong>{{ .Token }}</strong></p>` so
+  the email shows the 8-digit code (templates are locked until a custom sender is set up).
+- Move the Supabase org to Pro (about $25/month) before real players arrive.
 
 ### G. Wipe test data (#10): last step before launch
 - `supabase db reset --linked`, then load the real content. A reset also clears Vault: re-create the
@@ -124,7 +133,7 @@ Ordered by what unblocks the most. Each has a GitHub issue with the same details
 2. Set up the Stripe test keys (D) and the Anthropic key (C) with the owner. Each takes about 10 minutes.
 3. Start content (A): 10 items of each type first, then scale up.
 4. Plan the pilot (I) and the tell study (B); send the legal list (H) to a lawyer.
-5. Domain and email sender (E, F), then wipe and launch (G).
+5. Domain and email sender (E, F) early: they block real players from signing in. Then wipe and launch (G).
 
 ## 7. Glossary
 
