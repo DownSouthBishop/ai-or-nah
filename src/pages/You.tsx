@@ -4,7 +4,8 @@ import { RankBadge, RANKS, type Rank } from '../components/brand'
 import { ScoreHistory } from '../components/charts'
 import { ChevronRight } from '../components/icons'
 import { Screen, TabBar } from '../components/layout'
-import { api, type Profile } from '../lib/api'
+import { SignInButton } from '../components/sign-in'
+import { api, supabase, type Profile } from '../lib/api'
 import { TYPE_NAME } from '../lib/format'
 
 const LADDER_LABEL: Record<Rank, string> = { ...Object.fromEntries(RANKS.map((r) => [r, r])) as Record<Rank, string>, 'Human Lie Detector': 'Lie Detector' }
@@ -21,6 +22,8 @@ export default function You() {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => { api.getProfile().then(setP).catch(() => setFailed(true)) }, [])
+  const [anonymous, setAnonymous] = useState(false)
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setAnonymous(!data.user || !!data.user.is_anonymous)) }, []) // no user yet = a brand-new player
 
   const rank = (p?.rank.name ?? 'Easy Mark') as Rank
   const current = RANKS.indexOf(rank)
@@ -29,7 +32,10 @@ export default function You() {
     <Screen>
       <header className="flex items-center justify-between">
         <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">You</h1>
-        <Link to="/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full bg-surface"><GearIcon /></Link>
+        <div className="flex items-center gap-2">
+          {anonymous && <SignInButton className="h-11 rounded-full bg-surface px-4 text-sm font-semibold" />}
+          <Link to="/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full bg-surface"><GearIcon /></Link>
+        </div>
       </header>
 
       {failed ? (

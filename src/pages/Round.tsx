@@ -11,6 +11,7 @@ import { track } from '../lib/analytics'
 import { api, ApiError, type Reveal, type Round, type RoundItem, type RoundKind } from '../lib/api'
 import type { InputKind } from '../components/swipe'
 import { questionFor } from '../components/items'
+import { SignInButton } from '../components/sign-in'
 
 const COMPLETE_EVENT: Partial<Record<RoundKind, string>> = { first: 'first_session_complete', daily: 'daily_complete', friend: 'friend_round_complete' }
 const START_EVENT: Partial<Record<RoundKind, string>> = { first: 'first_session_start', daily: 'daily_start' }
@@ -217,6 +218,9 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
             </div>
             {!first && <ProgressDots total={round.total} current={index} stretch />}
           </header>
+          {first && index === 0 && (
+            <SignInButton className="-mt-2 self-end text-sm text-muted underline">Have an account? Sign in</SignInButton>
+          )}
 
           {scam && (
             <span className="w-fit rounded-full bg-surface px-3 py-1.5 text-xs font-semibold tracking-[1px] uppercase">

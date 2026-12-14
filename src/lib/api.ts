@@ -280,6 +280,19 @@ export async function linkEmail(email: string) {
   if (error) throw error
 }
 
+// Sign in on another device with the email added earlier. Existing accounts only: shouldCreateUser
+// is off, so a typo cannot quietly start a new account. Whatever was played anonymously on this
+// device before signing in stays with that anonymous account (accepted: sign in first).
+export async function sendSignInCode(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/home` } })
+  if (error) throw error
+}
+
+export async function verifySignInCode(email: string, token: string) {
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
+  if (error) throw error
+}
+
 export async function sendReport(item_id: string, reason: 'broken' | 'unfair' | 'unsafe' | 'other') {
   await ensureSession()
   const { data } = await supabase.auth.getUser()
