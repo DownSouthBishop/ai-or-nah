@@ -34,6 +34,9 @@ test('first-done shows the score, typed tiles and the email ask; Not now goes ho
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-home.png`, fullPage: true })
   await page.getByRole('link', { name: /Hard mode/ }).click()
   await expect(page.getByRole('heading', { name: 'Crack the vault bot.' })).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/6b-hard.png` })
+  await page.getByRole('link', { name: 'Back' }).click()
+  await expect(page).toHaveURL(/\/home$/)
 })
 
 test('daily: play ten, see result with rank, open the share card, copy link', async ({ page }) => {

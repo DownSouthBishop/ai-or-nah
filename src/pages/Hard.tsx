@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { ChevronLeft } from '../components/icons'
 import { Screen } from '../components/layout'
 import { track } from '../lib/analytics'
 import { api, ApiError } from '../lib/api'
@@ -77,8 +78,9 @@ export default function Hard() {
 
   return (
     <Screen theme="hard">
-      <div className="flex items-center justify-between">
-        <span className="rounded-full bg-accent px-3 py-1.5 font-display text-[0.8125rem] font-extrabold tracking-[0.5px] text-on-accent">HARD MODE</span>
+      <div className="flex items-center gap-3">
+        <Link to="/home" aria-label="Back" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface"><ChevronLeft /></Link>
+        <span className="mr-auto rounded-full bg-accent px-3 py-1.5 font-display text-[0.8125rem] font-extrabold tracking-[0.5px] text-on-accent">HARD MODE</span>
         {level !== null && <span className="text-[0.8125rem] font-medium text-muted">Level {level} of {LEVELS} · Attempt {Math.min(ATTEMPTS, ATTEMPTS - left + 1)} of {ATTEMPTS}</span>}
       </div>
       <h1 className="font-display text-[2.375rem] leading-none font-extrabold tracking-[-1.5px]">Crack the vault bot.</h1>
