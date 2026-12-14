@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { ChevronLeft } from '../components/icons'
 import { Screen, TabBar, Toast, useToast } from '../components/layout'
 import { Sheet } from '../components/sheet'
 import { api, ApiError, supabase, type BoardRow, type Group } from '../lib/api'
@@ -105,7 +107,10 @@ export default function Groups() {
 
   return (
     <Screen>
-      <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">Groups</h1>
+      <header className="flex items-center gap-3">
+        <Link to="/home" aria-label="Back to home" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface"><ChevronLeft /></Link>
+        <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">Groups</h1>
+      </header>
 
       <form onSubmit={join} className="flex items-end gap-3">
         <label className="flex flex-1 flex-col gap-2">

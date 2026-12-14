@@ -87,6 +87,8 @@ test('sheets can always be closed: X button and backdrop tap (group + report)', 
   await page.mouse.click(20, 20)
   await expect(sheet).toBeHidden()
   await expect(page.getByRole('status')).not.toHaveText(/Code/) // nothing was created
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await expect(page).toHaveURL(/\/home$/)
 
   await page.goto('/play/first')
   await page.getByRole('button', { name: /^(AI|Scam)$/ }).first().click()
