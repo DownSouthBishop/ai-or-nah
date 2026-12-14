@@ -74,6 +74,30 @@ test('groups: create a group, a second player joins by code', async ({ page, bro
   await expect(other.getByRole('status')).toHaveText('No group with that code.')
 })
 
+test('sheets can always be closed: X button and backdrop tap (group + report)', async ({ page }) => {
+  await page.goto('/groups')
+  const sheet = page.getByRole('dialog', { name: 'Name your group' })
+  await page.getByRole('button', { name: 'Start a group' }).click()
+  await expect(sheet).toBeVisible()
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  await expect(sheet).toBeHidden()
+  // Tap the dimmed area above the sheet.
+  await page.getByRole('button', { name: 'Start a group' }).click()
+  await expect(sheet).toBeVisible()
+  await page.mouse.click(20, 20)
+  await expect(sheet).toBeHidden()
+  await expect(page.getByRole('status')).not.toHaveText(/Code/) // nothing was created
+
+  await page.goto('/play/first')
+  await page.getByRole('button', { name: /^(AI|Scam)$/ }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+  const report = page.getByRole('dialog', { name: 'Report this item' })
+  await page.getByRole('button', { name: 'Report' }).click()
+  await expect(report).toBeVisible()
+  await report.getByRole('button', { name: 'Close' }).click()
+  await expect(report).toBeHidden()
+})
+
 test('group board updates live when a member finishes the daily', async ({ page }) => {
   test.setTimeout(150_000)
   const { createClient } = await import('@supabase/supabase-js')

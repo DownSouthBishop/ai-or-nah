@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Screen, TabBar, Toast, useToast } from '../components/layout'
+import { Sheet } from '../components/sheet'
 import { api, ApiError, supabase, type BoardRow, type Group } from '../lib/api'
 import { track } from '../lib/analytics'
 import { ordinal } from '../lib/format'
@@ -161,15 +162,14 @@ export default function Groups() {
       <button type="button" onClick={() => sheet.current?.showModal()} disabled={busy}
         className="h-[52px] rounded-2xl border border-line font-semibold disabled:opacity-50">Start a group</button>
 
-      <dialog ref={sheet} aria-labelledby="new-group-title"
-        className="mx-auto mt-auto mb-0 w-full max-w-[430px] rounded-t-[28px] bg-surface p-5 text-text backdrop:bg-black/60">
+      <Sheet sheetRef={sheet} id="new-group-title" title="Name your group">
         <form onSubmit={start} className="flex flex-col gap-4">
-          <h2 id="new-group-title" className="font-display text-[22px] font-extrabold">Name your group</h2>
           <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={40} required autoFocus
-            placeholder="Dorm 4B" className="h-[52px] rounded-2xl border border-line bg-bg px-4 text-base placeholder:text-muted" />
+            aria-label="Group name" placeholder="Dorm 4B"
+            className="h-[52px] rounded-2xl border border-line bg-bg px-4 text-base placeholder:text-muted" />
           <button type="submit" className="h-14 rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">Make it and share the code</button>
         </form>
-      </dialog>
+      </Sheet>
 
       <TabBar />
       <Toast message={toast} />

@@ -5,6 +5,7 @@ import { sendReport, type Reveal as RevealData, type RoundItem } from '../lib/ap
 import { CrowdBar, type Answer } from './game'
 import { ChevronRight, FlagIcon } from './icons'
 import { Waveform } from './items'
+import { Sheet } from './sheet'
 
 const WORD: Record<Answer, { text: string; color: string }> = {
   ai: { text: 'AI', color: 'text-ai' },
@@ -96,9 +97,7 @@ function ReportSheet({ itemId, onSent }: { itemId: string; onSent: (msg: string)
         className="flex h-11 items-center gap-2 rounded-full border border-line-soft px-4 text-[13px] font-medium text-muted">
         <FlagIcon size={16} /> Report
       </button>
-      {/* Native dialog: Escape closes it, focus returns to the button. */}
-      <dialog ref={dialog} aria-labelledby="report-title"
-        className="mx-auto mt-auto mb-0 w-full max-w-[430px] rounded-t-[28px] bg-surface p-5 text-text backdrop:bg-black/60">
+      <Sheet sheetRef={dialog} id="report-title" title="Report this item">
         <form method="dialog" className="flex flex-col gap-4" onSubmit={async (e) => {
           e.preventDefault()
           setSending(true)
@@ -113,7 +112,6 @@ function ReportSheet({ itemId, onSent }: { itemId: string; onSent: (msg: string)
             dialog.current?.close()
           }
         }}>
-          <h2 id="report-title" className="font-display text-[22px] font-extrabold">Report this item</h2>
           {REASONS.map(([value, label]) => (
             <label key={value} className="flex min-h-11 items-center gap-3 text-base">
               <input type="radio" name="reason" value={value} checked={reason === value}
@@ -124,7 +122,7 @@ function ReportSheet({ itemId, onSent }: { itemId: string; onSent: (msg: string)
           <button type="submit" disabled={sending}
             className="h-14 rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg disabled:opacity-50">Send</button>
         </form>
-      </dialog>
+      </Sheet>
     </>
   )
 }
