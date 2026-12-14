@@ -7,6 +7,7 @@ import { api, supabase, type Finish } from '../lib/api'
 import { numberWord, plural, TYPE_NAME } from '../lib/format'
 import { track } from '../lib/analytics'
 import { canOfferInstall, dismissInstall, offerInstall } from '../lib/install'
+import { canAskPush, dismissPush, enablePush } from '../lib/push'
 import { shareOut } from '../lib/share'
 
 function calibrationLine(r: Finish): string | null {
@@ -31,6 +32,11 @@ export default function Result() {
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setAnonymous(!!data.user?.is_anonymous)) }, [])
   // Offered once, after a finished daily, only where the browser supports installing.
   const [install, setInstall] = useState(() => canOfferInstall())
+  const [push, setPush] = useState(() => canAskPush())
+  const turnOnPush = async () => {
+    setPush(false)
+    try { setToast((await enablePush()) ? 'One reminder a day, at your usual time.' : 'Reminders stay off.') } catch { setToast('Could not turn on reminders.') }
+  }
 
   useEffect(() => {
     if (result || !sessionId) return
@@ -40,7 +46,7 @@ export default function Result() {
   if (failed) {
     return (
       <Screen className="justify-center">
-        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">No result here.</h1>
+        <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">No result here.</h1>
         <p className="text-muted">This round is not finished, or it is not yours.</p>
         <Link to="/home" className="flex h-14 items-center justify-center rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">Back to home</Link>
       </Screen>
@@ -69,7 +75,7 @@ export default function Result() {
 
   return (
     <Screen>
-      <div className="flex justify-between text-[13px] font-medium text-muted">
+      <div className="flex justify-between text-[0.8125rem] font-medium text-muted">
         <span>{result.daily_number ? `Daily ${result.daily_number} complete` : 'Round complete'}</span>
         {daily && result.streak > 0 && <span>{result.streak} day streak</span>}
       </div>
@@ -104,22 +110,30 @@ export default function Result() {
       {calibration && (
         <div className="rounded-[20px] bg-surface px-4 py-3.5">
           <p className="caps">Calibration</p>
-          <p className="text-[15px] font-medium">{calibration}</p>
+          <p className="text-[0.9375rem] font-medium">{calibration}</p>
         </div>
       )}
 
       {result.tomorrow_teaser && (
         <div className="flex items-center gap-4 rounded-[20px] bg-surface px-4 py-3.5">
           <img src={result.tomorrow_teaser.blur_url} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
-          <p className="text-[15px]"><strong>Tomorrow's hardest</strong> fooled most players yesterday. It is item ten, so you can come back for it.</p>
+          <p className="text-[0.9375rem]"><strong>Tomorrow's hardest</strong> fooled most players yesterday. It is item ten, so you can come back for it.</p>
         </div>
       )}
 
       {install && daily && (
         <div className="flex items-center gap-3 rounded-[20px] bg-surface px-4 py-3">
-          <p className="flex-1 text-[15px]">Add AI or Nah? to your home screen for tomorrow's ten.</p>
+          <p className="flex-1 text-[0.9375rem]">Add AI or Nah? to your home screen for tomorrow's ten.</p>
           <button type="button" onClick={() => { void offerInstall(); setInstall(false) }} className="h-11 rounded-2xl bg-text px-4 font-bold text-bg">Add</button>
           <button type="button" aria-label="Not now" onClick={() => { dismissInstall(); setInstall(false) }} className="h-11 px-2 text-muted">Not now</button>
+        </div>
+      )}
+
+      {push && daily && (
+        <div className="flex items-center gap-3 rounded-[20px] bg-surface px-4 py-3">
+          <p className="flex-1 text-[0.9375rem]">Get one reminder a day, at the time you usually play?</p>
+          <button type="button" onClick={turnOnPush} className="h-11 rounded-2xl bg-text px-4 font-bold text-bg">Turn on</button>
+          <button type="button" onClick={() => { dismissPush(); setPush(false) }} className="h-11 px-2 text-muted">Not now</button>
         </div>
       )}
 
@@ -130,12 +144,12 @@ export default function Result() {
       <div className="mt-auto flex flex-col gap-3">
         {result.opponent ? (
           <button type="button" onClick={sendRound} disabled={sending}
-            className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[22px] font-extrabold text-bg disabled:opacity-50">
+            className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[1.375rem] font-extrabold text-bg disabled:opacity-50">
             Send yours back
           </button>
         ) : (
           <Link to={`/share/${sessionId}`} state={{ result }}
-            className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[22px] font-extrabold text-bg">
+            className="flex h-[60px] items-center justify-center rounded-[20px] bg-ai font-display text-[1.375rem] font-extrabold text-bg">
             Share my score
           </Link>
         )}
@@ -146,7 +160,7 @@ export default function Result() {
             Protect your parents
           </Link>
         </div>
-        <Link to="/home" className="flex h-11 items-center justify-center text-[15px] text-muted underline">Back to home</Link>
+        <Link to="/home" className="flex h-11 items-center justify-center text-[0.9375rem] text-muted underline">Back to home</Link>
       </div>
       <Toast message={toast} />
     </Screen>

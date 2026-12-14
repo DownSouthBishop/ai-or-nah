@@ -28,7 +28,7 @@ export default function You() {
   return (
     <Screen>
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">You</h1>
+        <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">You</h1>
         <Link to="/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full bg-surface"><GearIcon /></Link>
       </header>
 
@@ -42,8 +42,8 @@ export default function You() {
             <RankBadge rank={rank} plus={p.plus} />
             <div className="flex flex-col gap-0.5">
               <p className="caps">{p.display_name ?? p.handle}</p>
-              <p className="font-display text-[26px] leading-tight font-extrabold text-ai">{rank}</p>
-              {p.rank.next_name && <p className="text-[13px] text-muted">Next: {p.rank.next_name}</p>}
+              <p className="font-display text-[1.625rem] leading-tight font-extrabold text-ai">{rank}</p>
+              {p.rank.next_name && <p className="text-[0.8125rem] text-muted">Next: {p.rank.next_name}</p>}
             </div>
           </section>
 
@@ -55,7 +55,7 @@ export default function You() {
             </div>
             <div className="flex justify-between">
               {RANKS.map((r, i) => (
-                <span key={r} className={`text-[11px] ${i === current ? 'text-ai' : 'text-muted'}`}>{LADDER_LABEL[r]}</span>
+                <span key={r} className={`text-[0.6875rem] ${i === current ? 'text-ai' : 'text-muted'}`}>{LADDER_LABEL[r]}</span>
               ))}
             </div>
           </div>
@@ -67,7 +67,7 @@ export default function You() {
               [p.accuracy === null ? '–' : `${p.accuracy}%`, 'Accuracy'],
             ].map(([n, label]) => (
               <div key={label} className="flex flex-col rounded-[20px] bg-surface p-3.5">
-                <span className="font-display text-[28px] font-extrabold">{n}</span>
+                <span className="font-display text-[1.75rem] font-extrabold">{n}</span>
                 <span className="text-xs text-muted">{label}</span>
               </div>
             ))}
@@ -91,10 +91,10 @@ export default function You() {
             <h2 id="history-title" className="caps">Score history</h2>
             {p.history
               ? <ScoreHistory history={p.history} />
-              : <p className="text-[13px] text-muted">Your last 30 dailies as a chart come with <Link to="/you/plus" className="text-text underline">Plus</Link>.</p>}
+              : <p className="text-[0.8125rem] text-muted">Your last 30 dailies as a chart come with <Link to="/you/plus" className="text-text underline">Plus</Link>.</p>}
           </section>
 
-          <Link to="/you/plus" className="flex items-center justify-between rounded-[20px] bg-text px-5 py-3.5 font-display text-[17px] font-extrabold text-bg">
+          <Link to="/you/plus" className="flex items-center justify-between rounded-[20px] bg-text px-5 py-3.5 font-display text-[1.0625rem] font-extrabold text-bg">
             {p.plus ? 'Plus is on' : 'AI or Nah Plus'} <ChevronRight />
           </Link>
         </>

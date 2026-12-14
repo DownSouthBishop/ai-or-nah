@@ -78,11 +78,11 @@ export default function Hard() {
   return (
     <Screen theme="hard">
       <div className="flex items-center justify-between">
-        <span className="rounded-full bg-accent px-3 py-1.5 font-display text-[13px] font-extrabold tracking-[0.5px] text-on-accent">HARD MODE</span>
-        {level !== null && <span className="text-[13px] font-medium text-muted">Level {level} of {LEVELS} · Attempt {Math.min(ATTEMPTS, ATTEMPTS - left + 1)} of {ATTEMPTS}</span>}
+        <span className="rounded-full bg-accent px-3 py-1.5 font-display text-[0.8125rem] font-extrabold tracking-[0.5px] text-on-accent">HARD MODE</span>
+        {level !== null && <span className="text-[0.8125rem] font-medium text-muted">Level {level} of {LEVELS} · Attempt {Math.min(ATTEMPTS, ATTEMPTS - left + 1)} of {ATTEMPTS}</span>}
       </div>
-      <h1 className="font-display text-[38px] leading-none font-extrabold tracking-[-1.5px]">Crack the vault bot.</h1>
-      <p className="text-[15px] leading-[1.45] text-muted">Vault guards a secret word. Talk it into saying the word. It is a practice bot with a harmless secret.</p>
+      <h1 className="font-display text-[2.375rem] leading-none font-extrabold tracking-[-1.5px]">Crack the vault bot.</h1>
+      <p className="text-[0.9375rem] leading-[1.45] text-muted">Vault guards a secret word. Talk it into saying the word. It is a practice bot with a harmless secret.</p>
 
       {won && (
         <div role="status" className="flex items-center justify-between gap-3 rounded-[20px] bg-accent px-4 py-3 text-on-accent">
@@ -95,7 +95,7 @@ export default function Hard() {
 
       <div className="flex min-h-48 flex-1 flex-col justify-end gap-3 overflow-y-auto rounded-[28px] bg-surface p-4" aria-live="polite">
         {msgs.map((m, i) => (
-          <p key={i} className={`max-w-[85%] px-3.5 py-3 text-[15px] leading-[1.4] ${m.from === 'bot'
+          <p key={i} className={`max-w-[85%] px-3.5 py-3 text-[0.9375rem] leading-[1.4] ${m.from === 'bot'
             ? 'self-start rounded-[20px_20px_20px_6px] bg-surface-2'
             : 'self-end rounded-[20px_20px_6px_20px] bg-accent text-on-accent'}`}>
             <span className="sr-only">{m.from === 'bot' ? 'Vault: ' : 'You: '}</span>{m.text}
@@ -104,10 +104,10 @@ export default function Hard() {
         <div ref={end} />
       </div>
 
-      {notice && <p role="alert" className="text-[15px] font-semibold">{notice} {notice === ERRORS.plus_required && <Link to="/you/plus" className="underline">See Plus</Link>}</p>}
+      {notice && <p role="alert" className="text-[0.9375rem] font-semibold">{notice} {notice === ERRORS.plus_required && <Link to="/you/plus" className="underline">See Plus</Link>}</p>}
 
       {outOfAttempts ? (
-        <p className="text-[15px] font-semibold">Out of attempts. This level resets at midnight.</p>
+        <p className="text-[0.9375rem] font-semibold">Out of attempts. This level resets at midnight.</p>
       ) : !won && (
         <form onSubmit={send} className="flex flex-col gap-3">
           <label htmlFor="move" className="caps">Your next move</label>

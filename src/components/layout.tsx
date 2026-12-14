@@ -33,7 +33,7 @@ export function Toast({ message }: { message: string }) {
 }
 
 export function Pill({ className = '', children }: { className?: string; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full text-[13px] font-semibold ${className}`}>{children}</span>
+  return <span className={`inline-flex items-center rounded-full text-[0.8125rem] font-semibold ${className}`}>{children}</span>
 }
 
 export function Card({ hero = false, className = '', children }: { hero?: boolean; className?: string; children: ReactNode }) {
@@ -55,7 +55,7 @@ export function TabBar() {
           key={to}
           to={to}
           className={({ isActive }) =>
-            `flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-semibold ${
+            `flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.6875rem] font-semibold ${
               isActive ? 'bg-text text-bg' : 'text-muted'
             }`
           }

@@ -56,7 +56,7 @@ function Evidence({ item, data }: { item: RoundItem; data: RevealData }) {
         {a?.x_pct !== undefined && a.y_pct !== undefined && (
           <span className="absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-ai"
             style={{ left: `${a.x_pct}%`, top: `${a.y_pct}%` }}>
-            <span className="absolute -top-3 -right-3 flex size-7 items-center justify-center rounded-full bg-ai font-display text-[15px] font-extrabold text-bg">1</span>
+            <span className="absolute -top-3 -right-3 flex size-7 items-center justify-center rounded-full bg-ai font-display text-[0.9375rem] font-extrabold text-bg">1</span>
           </span>
         )}
       </div>
@@ -67,7 +67,7 @@ function Evidence({ item, data }: { item: RoundItem; data: RevealData }) {
     return (
       <div className="flex flex-col gap-3 rounded-[20px] bg-surface px-4 py-4">
         <Waveform id={item.id} peaks={item.peaks} marker={marker} />
-        {data.transcript && <p className="text-[15px] leading-[1.45]">"{data.transcript}"</p>}
+        {data.transcript && <p className="text-[0.9375rem] leading-[1.45]">"{data.transcript}"</p>}
       </div>
     )
   }
@@ -94,7 +94,7 @@ function ReportSheet({ itemId, onSent }: { itemId: string; onSent: (msg: string)
   return (
     <>
       <button type="button" onClick={() => dialog.current?.showModal()}
-        className="flex h-11 items-center gap-2 rounded-full border border-line-soft px-4 text-[13px] font-medium text-muted">
+        className="flex h-11 items-center gap-2 rounded-full border border-line-soft px-4 text-[0.8125rem] font-medium text-muted">
         <FlagIcon size={16} /> Report
       </button>
       <Sheet sheetRef={dialog} id="report-title" title="Report this item">
@@ -128,7 +128,7 @@ function ReportSheet({ itemId, onSent }: { itemId: string; onSent: (msg: string)
 }
 
 export function RevealView({
-  item, data, confidence, index, total, isLast, busy, onNext, onToast,
+  item, data, confidence, index, total, isLast, busy, onNext, onToast, preview = false,
 }: {
   item: RoundItem
   data: RevealData
@@ -139,11 +139,13 @@ export function RevealView({
   busy: boolean
   onNext: () => void
   onToast: (msg: string) => void
+  preview?: boolean // admin preview: no sounds, analytics or report button
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const [skip, setSkip] = useState(false)
   useEffect(() => {
     heading.current?.focus()
+    if (preview) return
     // Sure and wrong gets the 'fooled' sting; a plain miss gets the softer wrong sound.
     playResult(data.correct ? 'right' : confidence >= 35 ? 'fooled' : 'wrong')
     track('reveal_seen', { item_id: item.id, correct: data.correct })
@@ -156,19 +158,19 @@ export function RevealView({
   const [left, right]: Answer[] = scamQ ? ['legit', 'scam'] : ['real', 'ai']
   const crowd: ReactNode = data.crowd
     ? <CrowdBar leftLabel={`Said ${SAID[left].label}`} rightLabel={`Said ${SAID[right].label}`} leftPct={data.crowd.pct[left] ?? 0} />
-    : <p className="text-[13px] text-muted">You are among the first to answer this one.</p>
+    : <p className="text-[0.8125rem] text-muted">You are among the first to answer this one.</p>
 
   return (
     // Tap anywhere to jump to the final state of the reveal animation.
     <div className={`flex flex-1 flex-col gap-4 ${skip ? 'anim-skip' : ''}`} onClick={() => setSkip(true)}>
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium text-muted">Item {index + 1} of {total} · {TYPE_LABEL[item.type]}</span>
-        <ReportSheet itemId={item.id} onSent={onToast} />
+        <span className="text-[0.8125rem] font-medium text-muted">Item {index + 1} of {total} · {TYPE_LABEL[item.type]}</span>
+        {!preview && <ReportSheet itemId={item.id} onSent={onToast} />}
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-2">
         <p className={`caps ${scamQ ? 'text-text' : said.color}`}>You said {said.label}, {bandOf(confidence)}</p>
-        <h1 ref={heading} tabIndex={-1} className="anim-verdict font-display text-[46px] leading-none font-extrabold tracking-[-1.5px] outline-none">
+        <h1 ref={heading} tabIndex={-1} className="anim-verdict font-display text-[2.875rem] leading-none font-extrabold tracking-[-1.5px] outline-none">
           {OPENER[data.correct ? 'right' : 'wrong'][data.correct_answer]} It was <span className={word.color}>{word.text}</span>.
         </h1>
       </div>
@@ -186,7 +188,7 @@ export function RevealView({
           </div>
           <div className="rounded-[20px] bg-surface px-4 py-3.5">
             <p className="caps !text-ai">Do this</p>
-            <p className="text-[15px] leading-[1.4]">{data.tell.action_text}</p>
+            <p className="text-[0.9375rem] leading-[1.4]">{data.tell.action_text}</p>
           </div>
         </div>
       )}
@@ -194,7 +196,7 @@ export function RevealView({
       <div className="mt-auto flex flex-col gap-4">
         {crowd}
         <button type="button" onClick={onNext} disabled={busy}
-          className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-text font-display text-[22px] font-extrabold text-bg disabled:opacity-50">
+          className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-text font-display text-[1.375rem] font-extrabold text-bg disabled:opacity-50">
           {isLast ? 'See my score' : 'Next'} <ChevronRight />
         </button>
       </div>

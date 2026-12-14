@@ -105,7 +105,7 @@ export default function Groups() {
 
   return (
     <Screen>
-      <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">Groups</h1>
+      <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">Groups</h1>
 
       <form onSubmit={join} className="flex items-end gap-3">
         <label className="flex flex-1 flex-col gap-2">
@@ -131,7 +131,7 @@ export default function Groups() {
         <div className="flex items-baseline justify-between">
           <span className="font-display text-xl font-bold">Daily {daily.number}</span>
           {current?.rank && current.of && (
-            <span className="text-[13px] font-medium text-muted">{current.name} is {ordinal(current.rank)} of {current.of} groups</span>
+            <span className="text-[0.8125rem] font-medium text-muted">{current.name} is {ordinal(current.rank)} of {current.of} groups</span>
           )}
         </div>
       )}
@@ -158,7 +158,7 @@ export default function Groups() {
         )}
       </ol>
 
-      <p className="text-[13px] text-muted">Groups need no account. Share your code and the board fills as people play.</p>
+      <p className="text-[0.8125rem] text-muted">Groups need no account. Share your code and the board fills as people play.</p>
       <button type="button" onClick={() => sheet.current?.showModal()} disabled={busy}
         className="h-[52px] rounded-2xl border border-line font-semibold disabled:opacity-50">Start a group</button>
 

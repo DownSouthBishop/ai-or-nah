@@ -22,7 +22,7 @@ export default function SharedLanding() {
     return (
       <Screen className="justify-center gap-5">
         <Wordmark />
-        <h1 className="font-display text-[40px] leading-none font-extrabold tracking-[-1.5px]">That link has expired.</h1>
+        <h1 className="font-display text-[2.5rem] leading-none font-extrabold tracking-[-1.5px]">That link has expired.</h1>
         <p className="text-muted">Ask your friend for a new one, or play today's ten yourself.</p>
         <Link to="/" className="flex h-[68px] items-center justify-center rounded-[20px] bg-ai font-display text-2xl font-extrabold text-bg">Play now</Link>
       </Screen>
@@ -36,13 +36,13 @@ export default function SharedLanding() {
     <Screen className="gap-5">
       <div className="flex flex-col gap-1">
         <Wordmark />
-        <p className="text-[13px] text-muted">Get harder to scam, two minutes a day.</p>
+        <p className="text-[0.8125rem] text-muted">Get harder to scam, two minutes a day.</p>
       </div>
 
       <div className="flex flex-1 flex-col justify-center gap-5">
         <p className="caps">A friend sent you a round</p>
         {share ? (
-          <h1 className="font-display text-[56px] leading-[0.98] font-extrabold tracking-[-2px]">
+          <h1 className="font-display text-[3.5rem] leading-[0.98] font-extrabold tracking-[-2px]">
             {who} got <span className="text-ai">{share.score}/{share.total}</span>. Can you beat it?
           </h1>
         ) : (
@@ -65,7 +65,7 @@ export default function SharedLanding() {
           Play now <ChevronRight />
         </Link>
         <p className="text-center text-sm font-medium">Free. In your browser. No sign-up.</p>
-        <p className="text-center text-[13px] text-muted">Prefer the app? Get it after your first round.</p>
+        <p className="text-center text-[0.8125rem] text-muted">Prefer the app? Get it after your first round.</p>
       </div>
     </Screen>
   )

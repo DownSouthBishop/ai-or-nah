@@ -37,3 +37,20 @@ self.addEventListener('fetch', (e) => {
     return res
   })))
 })
+
+// Daily reminder (send_reminders). Tapping it opens the app, reusing a tab if one is open.
+self.addEventListener('push', (e) => {
+  const data = e.data ? e.data.json() : {}
+  e.waitUntil(self.registration.showNotification(data.title || 'AI or Nah?', {
+    body: data.body, icon: '/icons/icon-any-192.png', badge: '/icons/icon-any-192.png', tag: 'daily', data: { url: data.url || '/home' },
+  }))
+})
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = e.notification.data?.url || '/home'
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
+    const tab = tabs.find((t) => new URL(t.url).origin === self.location.origin)
+    return tab ? tab.navigate(url).then((t) => t?.focus()) : self.clients.openWindow(url)
+  }))
+})

@@ -19,7 +19,7 @@ export function Sheet({ sheetRef, id, title, children }: {
     >
       <div className="flex flex-col gap-4 p-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 id={id} className="font-display text-[22px] font-extrabold">{title}</h2>
+          <h2 id={id} className="font-display text-[1.375rem] font-extrabold">{title}</h2>
           <button type="button" aria-label="Close" onClick={(e) => e.currentTarget.closest('dialog')?.close()}
             className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2">
             <CloseIcon />

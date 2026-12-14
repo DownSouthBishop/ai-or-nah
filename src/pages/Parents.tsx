@@ -56,7 +56,7 @@ export default function Parents() {
 
   const header = (
     <header className="flex items-center justify-between">
-      <span className="flex items-center gap-2.5 font-display text-[22px] font-extrabold">
+      <span className="flex items-center gap-2.5 font-display text-[1.375rem] font-extrabold">
         <span className="text-[#1B1B1F]"><Logomark size={32} mono /></span> Scam check
       </span>
       <Link to="/home" className="flex h-11 items-center rounded-full border-2 border-text px-4 text-base font-bold">Back</Link>
@@ -67,7 +67,7 @@ export default function Parents() {
     return (
       <Screen theme="paper" className="gap-5">
         {header}
-        <h1 className="font-display text-[34px] leading-tight font-extrabold">Nothing to check right now.</h1>
+        <h1 className="font-display text-[2.125rem] leading-tight font-extrabold">Nothing to check right now.</h1>
         <p className="text-xl text-muted">Please try again in a little while.</p>
       </Screen>
     )
@@ -77,7 +77,7 @@ export default function Parents() {
     return (
       <Screen theme="paper" className="gap-5">
         {header}
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[40px] leading-tight font-extrabold outline-none">
+        <h1 ref={heading} tabIndex={-1} className="font-display text-[2.5rem] leading-tight font-extrabold outline-none">
           You spotted {done.score} of {done.total}.
         </h1>
         <p className="text-xl leading-[1.35] text-muted">Before sending money, call them back on a number you already know.</p>
@@ -109,7 +109,7 @@ export default function Parents() {
       {!reveal && <p className="text-xl leading-[1.35] text-muted">One at a time. No timer, no streak. Take your time.</p>}
 
       <div className="flex flex-col justify-center gap-4 rounded-[28px] border-2 border-[#E4DDCB] bg-surface p-6">
-        <p className="text-[15px] font-bold tracking-[1.2px] text-muted-2 uppercase">{item.type === 'voice' ? 'A voicemail' : 'A text message'}</p>
+        <p className="text-[0.9375rem] font-bold tracking-[1.2px] text-muted-2 uppercase">{item.type === 'voice' ? 'A voicemail' : 'A text message'}</p>
         {item.type === 'voice' ? (
           <>
             <button type="button" disabled={!item.media_url} onClick={() => audio.current?.play()}
@@ -118,23 +118,23 @@ export default function Parents() {
             </button>
             {item.media_url && <audio ref={audio} src={item.media_url} preload="metadata" />}
             {reveal?.transcript
-              ? <p className="text-[22px] leading-[1.4] font-semibold">"{reveal.transcript}"</p>
+              ? <p className="text-[1.375rem] leading-[1.4] font-semibold">"{reveal.transcript}"</p>
               : <p className="text-lg">Press Listen, then decide.</p>}
           </>
         ) : (
-          <p className="text-[22px] leading-[1.4] font-semibold">{item.text_body}</p>
+          <p className="text-[1.375rem] leading-[1.4] font-semibold">{item.text_body}</p>
         )}
       </div>
 
       {reveal ? (
         <div aria-live="polite" className="flex flex-col gap-3">
-          <h1 ref={heading} tabIndex={-1} className="font-display text-[34px] leading-tight font-extrabold outline-none">
+          <h1 ref={heading} tabIndex={-1} className="font-display text-[2.125rem] leading-tight font-extrabold outline-none">
             {scam ? 'That one was a scam.' : 'That one was real.'}
           </h1>
           {reveal.tell && (
             <>
-              <p className="text-[22px] leading-[1.35]">{reveal.tell.explanation}</p>
-              <p className="text-[22px] leading-[1.35] font-bold">{reveal.tell.action_text}</p>
+              <p className="text-[1.375rem] leading-[1.35]">{reveal.tell.explanation}</p>
+              <p className="text-[1.375rem] leading-[1.35] font-bold">{reveal.tell.action_text}</p>
             </>
           )}
           <button type="button" onClick={next} disabled={busy}
@@ -144,7 +144,7 @@ export default function Parents() {
         </div>
       ) : (
         <>
-          <h1 ref={heading} tabIndex={-1} className="text-center font-display text-[34px] leading-tight font-extrabold outline-none">Does this look like a scam?</h1>
+          <h1 ref={heading} tabIndex={-1} className="text-center font-display text-[2.125rem] leading-tight font-extrabold outline-none">Does this look like a scam?</h1>
           <AnswerButtons variant="parents" disabled={busy} onAnswer={answer} />
           <p className="text-center text-base leading-[1.4] text-muted">Before sending money, call them back on a number you already know.</p>
         </>

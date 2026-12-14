@@ -5,6 +5,7 @@ import { Screen, Toast, useToast } from '../components/layout'
 import { track } from '../lib/analytics'
 import { api, supabase, type Settings as SettingsData } from '../lib/api'
 import { setPrefs } from '../lib/feedback'
+import { enablePush } from '../lib/push'
 import { getAppearance, setAppearance, type Appearance } from '../lib/theme'
 
 type Key = 'sound_on' | 'haptics_on' | 'reduce_motion' | 'reminder_on' | 'share_data_opt_in'
@@ -33,6 +34,10 @@ export default function Settings() {
     if (!s) return
     const value = !s[key]
     setS({ ...s, [key]: value })
+    // Turning the reminder on also subscribes this device. Asked first: Safari only prompts straight from a tap.
+    if (key === 'reminder_on' && value && 'Notification' in window && Notification.permission !== 'denied') {
+      enablePush().then((ok) => { if (!ok) setToast('Allow notifications to get the reminder.') }, () => {})
+    }
     try {
       await api.updateSettings({ [key]: value })
       setPrefs({ [key]: value }) // sound, haptics and motion apply immediately
@@ -77,7 +82,7 @@ export default function Settings() {
       <header className="flex items-center gap-3">
         <button type="button" aria-label="Back" onClick={() => navigate(-1)}
           className="flex size-11 items-center justify-center rounded-full bg-surface"><ChevronLeft /></button>
-        <h1 className="font-display text-[30px] font-extrabold tracking-[-1px]">Settings</h1>
+        <h1 className="font-display text-[1.875rem] font-extrabold tracking-[-1px]">Settings</h1>
       </header>
 
       <fieldset className="flex flex-col gap-2 rounded-[20px] bg-surface p-4">
@@ -120,8 +125,8 @@ export default function Settings() {
       <dialog ref={confirm} aria-labelledby="del-title"
         className="m-auto w-[calc(100%-40px)] max-w-[390px] rounded-[28px] bg-surface p-5 text-text backdrop:bg-black/60">
         <div className="flex flex-col gap-4">
-          <h2 id="del-title" className="font-display text-[22px] font-extrabold">Delete your account?</h2>
-          <p className="text-[15px] text-muted">This deletes your account, streak and answers. This cannot be undone.</p>
+          <h2 id="del-title" className="font-display text-[1.375rem] font-extrabold">Delete your account?</h2>
+          <p className="text-[0.9375rem] text-muted">This deletes your account, streak and answers. This cannot be undone.</p>
           <button type="button" onClick={remove} disabled={deleting}
             className="h-14 rounded-[20px] bg-nah font-display text-lg font-extrabold text-bg disabled:opacity-50">
             {deleting ? 'Deleting' : 'Delete everything'}

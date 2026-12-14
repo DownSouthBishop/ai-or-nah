@@ -148,7 +148,7 @@ export function SwipeDeck({
       </div>
 
       <div className={`flex flex-col gap-2 transition-opacity ${band !== null ? 'opacity-100' : 'opacity-0'}`} aria-hidden>
-        <div className="flex justify-between text-[13px]">
+        <div className="flex justify-between text-[0.8125rem]">
           {['Guessing', 'Pretty sure', 'Certain'].map((l, i) => (
             <span key={l} className={band === i ? 'text-text' : 'text-muted'}>{l}</span>
           ))}
@@ -158,9 +158,9 @@ export function SwipeDeck({
         </div>
       </div>
 
-      <h1 className="text-center font-display text-[34px] leading-[1.05] font-extrabold tracking-[-1px]">{question}</h1>
+      <h1 className="text-center font-display text-[2.125rem] leading-[1.05] font-extrabold tracking-[-1px]">{question}</h1>
       <AnswerButtons variant={variant} disabled={disabled} onAnswer={(a) => commit(a, TAP_CONFIDENCE, 'tap')} />
-      {hint && <p className="text-center text-[13px] text-muted">{hint}</p>}
+      {hint && <p className="text-center text-[0.8125rem] text-muted">{hint}</p>}
     </>
   )
 }
@@ -171,7 +171,7 @@ function Stamp({ el, color, label }: { el: React.RefObject<HTMLSpanElement | nul
       ref={el}
       aria-hidden
       style={{ opacity: 0, color, borderColor: color }}
-      className="pointer-events-none absolute top-5 right-5 rotate-[8deg] rounded-xl border-[3px] px-3.5 py-1.5 font-display text-[22px] font-extrabold"
+      className="pointer-events-none absolute top-5 right-5 rotate-[8deg] rounded-xl border-[3px] px-3.5 py-1.5 font-display text-[1.375rem] font-extrabold"
     >
       {label}
     </span>

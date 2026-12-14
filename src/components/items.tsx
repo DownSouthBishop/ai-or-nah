@@ -67,8 +67,8 @@ function VoicePlayer({ item }: { item: RoundItem }) {
         >
           {playing ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <span className="text-[15px] font-medium">{fmt(t)}</span>
-        <span className="ml-auto w-20 text-right text-[13px] text-muted">Headphones help</span>
+        <span className="text-[0.9375rem] font-medium">{fmt(t)}</span>
+        <span className="ml-auto w-20 text-right text-[0.8125rem] text-muted">Headphones help</span>
       </div>
       {item.media_url && (
         <audio
@@ -85,6 +85,13 @@ function VoicePlayer({ item }: { item: RoundItem }) {
     </>
   )
 }
+
+const QUESTION: Record<string, string> = {
+  'photo:ai_or_real': 'Real photo, or AI?',
+  'voice:ai_or_real': 'Real voice, or AI clone?',
+  'text:ai_or_real': 'Real person, or AI?',
+}
+export const questionFor = (i: RoundItem) => (i.question === 'scam_or_legit' ? 'Scam, or legit?' : QUESTION[`${i.type}:ai_or_real`])
 
 // The card body for each item type. Photo alt text never hints at the answer.
 export function ItemBody({ item }: { item: RoundItem }) {
@@ -106,7 +113,7 @@ export function ItemBody({ item }: { item: RoundItem }) {
       <div className="flex flex-1 flex-col justify-center gap-[18px] rounded-[28px] bg-surface px-5 py-6">
         <span className="caps">{item.caption ?? 'Voice clip'}</span>
         <VoicePlayer item={item} />
-        <p className="text-[13px] text-muted">The transcript appears after you answer.</p>
+        <p className="text-[0.8125rem] text-muted">The transcript appears after you answer.</p>
       </div>
     )
   }

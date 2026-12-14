@@ -17,7 +17,7 @@ function BarChart({ bars, max, target, height = 96, ariaTitle, slots }: {
         {target && (
           <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-text/70"
             style={{ bottom: `${(target.value / max) * 100}%` }} aria-hidden>
-            <span className="absolute -top-5 right-0 text-[11px] text-muted">{target.label}</span>
+            <span className="absolute -top-5 right-0 text-[0.6875rem] text-muted">{target.label}</span>
           </div>
         )}
         <div className="flex h-full items-end gap-[2px] border-b border-line-soft" aria-hidden>
@@ -31,7 +31,7 @@ function BarChart({ bars, max, target, height = 96, ariaTitle, slots }: {
           ))}
         </div>
       </div>
-      <figcaption className="flex justify-between text-[11px] text-muted" aria-hidden>
+      <figcaption className="flex justify-between text-[0.6875rem] text-muted" aria-hidden>
         <span>{bars.length > 1 ? bars[0].label : ''}</span><span>{bars.at(-1)?.label}</span>
       </figcaption>
       {/* The same data as text, for screen readers. Tables ignore width:1px, so the hiding goes on a wrapper. */}
@@ -44,7 +44,7 @@ function BarChart({ bars, max, target, height = 96, ariaTitle, slots }: {
 }
 
 export function ScoreHistory({ history }: { history: { day: string; number: number; score: number; total: number }[] }) {
-  if (!history.length) return <p className="text-[13px] text-muted">Finish a daily to start your history.</p>
+  if (!history.length) return <p className="text-[0.8125rem] text-muted">Finish a daily to start your history.</p>
   return (
     <BarChart
       ariaTitle="Daily score history"
@@ -62,7 +62,7 @@ export function ScoreHistory({ history }: { history: { day: string; number: numb
 
 export function CalibrationHistory({ weeks, target }: { weeks: { week: string; n: number; hit_rate: number | null }[]; target: number }) {
   const short = (w: string) => new Date(`${w}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-  if (!weeks.some((w) => w.n)) return <p className="text-[13px] text-muted">No pretty-sure answers in the last 8 weeks yet.</p>
+  if (!weeks.some((w) => w.n)) return <p className="text-[0.8125rem] text-muted">No pretty-sure answers in the last 8 weeks yet.</p>
   return (
     <BarChart
       ariaTitle="Pretty-sure hit rate by week"

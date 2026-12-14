@@ -17,7 +17,7 @@ export function Wordmark({ size = 32 }: { size?: number }) {
   return (
     <span className="flex items-center gap-2.5">
       <Logomark size={size} />
-      <span className="font-display text-[22px] font-extrabold tracking-[-0.5px]">AI or Nah?</span>
+      <span className="font-display text-[1.375rem] font-extrabold tracking-[-0.5px]">AI or Nah?</span>
     </span>
   )
 }

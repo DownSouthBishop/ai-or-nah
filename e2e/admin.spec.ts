@@ -143,3 +143,30 @@ test('stats, moderation and daily pages load for an admin', async ({ browser }) 
   await a.getByRole('link', { name: 'Tells' }).click()
   await expect(a.getByRole('cell', { name: 'Urgency' })).toBeVisible()
 })
+
+test('preview as player shows the real card and reveal from unsaved values, writing nothing', async ({ browser }) => {
+  const a = await adminPage(browser, 0)
+  await a.goto('/admin/items')
+  await a.getByRole('button', { name: 'New item' }).click()
+  await a.getByLabel('Type').selectOption('text')
+  await a.getByLabel('Question').selectOption('scam_or_legit')
+  await a.getByLabel(/^Correct answer/).selectOption('scam')
+  await a.getByLabel(/^Tell(?! phrases)/).selectOption({ index: 1 })
+  await a.getByLabel('Message').fill('Your parcel is held. Pay $1.99 within 1 hour: bit.ly/x')
+  await a.getByLabel(/^Tell phrases/).fill('within 1 hour')
+  await a.getByRole('button', { name: 'Preview as player' }).click()
+
+  const phone = a.getByRole('region', { name: 'Player preview' })
+  await expect(phone.getByText('Scam, or legit?')).toBeVisible()
+  await expect(phone.getByText(/Your parcel is held/)).toBeVisible()
+  await phone.getByRole('button', { name: /^Scam/ }).first().click() // answering works like a round
+  await expect(phone.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+  await expect(phone.getByText(/^The tell ·/)).toBeVisible()
+  await expect(phone.locator('mark, .anim-highlight').filter({ hasText: 'within 1 hour' })).toBeVisible() // tell marker
+  await expect(phone.getByRole('button', { name: /Report/ })).toHaveCount(0)
+  await a.getByRole('button', { name: 'Answer', exact: true }).click()
+  await expect(phone.getByText('Scam, or legit?')).toBeVisible()
+
+  const { count } = await svc.from('items').select('id', { count: 'exact', head: true }).eq('created_by', admins[0].id).eq('text_body', 'Your parcel is held. Pay $1.99 within 1 hour: bit.ly/x')
+  expect(count).toBe(0)
+})

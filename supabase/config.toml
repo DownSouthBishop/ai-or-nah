@@ -418,3 +418,6 @@ verify_jwt = false
 
 [functions.stripe_webhook]
 verify_jwt = false
+
+[functions.send_reminders]
+verify_jwt = false

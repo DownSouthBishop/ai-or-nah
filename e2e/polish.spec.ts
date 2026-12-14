@@ -153,3 +153,36 @@ test('offline: a round shows a friendly offline state', async ({ page, context }
   await expect(page.getByRole('heading', { name: 'You are offline.' })).toBeVisible()
   await context.setOffline(false)
 })
+
+test('large text: with the browser font at Very Large, no screen clips or scrolls sideways', async ({ page }) => {
+  test.setTimeout(90_000)
+  // Chrome's "Very Large" font setting makes 1rem = 24px; type is in rem, so it scales.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '150%' }))
+  const clipped = () => page.evaluate(() => {
+    const bad: string[] = []
+    if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`page scrolls sideways (${document.documentElement.scrollWidth}px)`)
+    for (const el of document.querySelectorAll<HTMLElement>('#root *')) {
+      const s = getComputedStyle(el)
+      if (!el.textContent?.trim() || s.display === 'none' || el.closest('.sr-only')) continue
+      const hides = [s.overflowX, s.overflowY].some((o) => o === 'hidden' || o === 'clip')
+      if (hides && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)) bad.push(`${el.tagName} "${el.textContent.trim().slice(0, 30)}"`)
+    }
+    return bad
+  })
+  const shot = (n: string) => process.env.SHOTS_DIR ? page.screenshot({ path: `${process.env.SHOTS_DIR}/${n}.png`, fullPage: true }) : null
+
+  await page.goto('/play/first')
+  await expect(page.getByRole('heading', { name: /Real photo, or AI\?/ })).toBeVisible()
+  expect(await clipped(), 'round').toEqual([])
+  await shot('23-large-round')
+  await page.getByRole('button', { name: /^(AI|Scam)$/ }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+  expect(await clipped(), 'reveal').toEqual([])
+  await shot('24-large-reveal')
+  for (const path of ['/home', '/learn', '/you', '/settings', '/plus', '/groups']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    expect(await clipped(), path).toEqual([])
+    await shot(`25-large${path.replace('/', '-')}`)
+  }
+})

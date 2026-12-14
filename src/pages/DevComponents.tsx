@@ -19,7 +19,7 @@ export default function DevComponents() {
   return (
     <>
       <Screen>
-        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">Components</h1>
+        <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">Components</h1>
 
         <Section title="Brand">
           <div className="flex items-center gap-4">

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { Wordmark } from '../components/brand'
 import { ChevronRight, FlameIcon, FreezeIcon } from '../components/icons'
 import { Card, Screen, TabBar, Toast, useToast } from '../components/layout'
-import { api, syncTimezone, type Home as HomeData } from '../lib/api'
+import { api, declineTimezone, setTimezone, syncTimezone, zoneName, type Home as HomeData } from '../lib/api'
 import { ordinal, plural } from '../lib/format'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -45,16 +45,23 @@ export default function Home() {
   const state = useLocation().state as { toast?: string } | null
   const [home, setHome] = useState<HomeData | null>(null)
   const [failed, setFailed] = useState(false)
-  const [toast] = useToast(state?.toast ?? '')
+  const [toast, setToast] = useToast(state?.toast ?? '')
+  const [newTz, setNewTz] = useState<string | null>(null)
 
+  const load = () => api.getHome().then(setHome).catch(() => setFailed(true))
   useEffect(() => {
-    syncTimezone().catch(() => {}).finally(() => api.getHome().then(setHome).catch(() => setFailed(true)))
+    syncTimezone().then(setNewTz, () => {}).finally(load)
   }, [])
+
+  const switchTz = async (tz: string) => {
+    setNewTz(null)
+    try { await setTimezone(tz); await load() } catch { setToast('Could not switch. Try again.') }
+  }
 
   if (failed) {
     return (
       <Screen className="justify-center">
-        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">Could not load today.</h1>
+        <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">Could not load today.</h1>
         <p className="text-muted">Check your connection and try again.</p>
         <button type="button" onClick={() => location.reload()}
           className="h-14 rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">Try again</button>
@@ -80,11 +87,24 @@ export default function Home() {
       <header className="flex items-center justify-between">
         <Wordmark />
         {home.streak > 0 && (
-          <span className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-[13px] font-semibold">
+          <span className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-[0.8125rem] font-semibold">
             <FlameIcon size={16} className="text-nah" /> {home.streak} day streak
           </span>
         )}
       </header>
+
+      {newTz && (
+        <section aria-label="Time zone" className="flex flex-col gap-3 rounded-[20px] bg-surface p-4">
+          <p className="text-[0.9375rem] font-semibold">Use {zoneName(newTz)} from now on?</p>
+          <p className="text-[0.8125rem] text-muted">Your day and streak follow the zone you pick.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => { declineTimezone(newTz); setNewTz(null) }}
+              className="h-11 rounded-2xl border border-line text-sm font-semibold">Keep current</button>
+            <button type="button" onClick={() => switchTz(newTz)}
+              className="h-11 rounded-2xl bg-ai text-sm font-semibold text-on-accent">Switch</button>
+          </div>
+        </section>
+      )}
 
       <WeekStrip today={home.today} played={home.played_days} />
 
@@ -92,32 +112,32 @@ export default function Home() {
         {daily ? (
           <>
             <p className="caps !text-ai">Daily {daily.number}</p>
-            <h1 className="font-display text-[40px] leading-none font-extrabold tracking-[-1.5px]">Today's ten.</h1>
-            <p className="text-[15px] text-muted">About two minutes. Everyone gets the same ten. The last one is yesterday's hardest.</p>
+            <h1 className="font-display text-[2.5rem] leading-none font-extrabold tracking-[-1.5px]">Today's ten.</h1>
+            <p className="text-[0.9375rem] text-muted">About two minutes. Everyone gets the same ten. The last one is yesterday's hardest.</p>
             <div className="flex gap-2">
               {(['photo', 'voice', 'text'] as const).filter((t) => daily[t] > 0).map((t) => (
-                <span key={t} className="rounded-full bg-surface-2 px-3 py-1.5 text-xs font-semibold">{daily[t]} {t}</span>
+                <span key={t} className="whitespace-nowrap rounded-full bg-surface-2 px-3 py-1.5 text-xs font-semibold">{daily[t]} {t}</span>
               ))}
             </div>
             {session?.finished ? (
               <>
                 <Link to={`/result/${session.id}`}
-                  className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-text font-display text-[22px] font-extrabold text-bg">
+                  className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-text font-display text-[1.375rem] font-extrabold text-bg">
                   See today's result <ChevronRight />
                 </Link>
-                <p className="text-center text-[13px] text-muted">Next daily in {untilMidnight()}</p>
+                <p className="text-center text-[0.8125rem] text-muted">Next daily in {untilMidnight()}</p>
               </>
             ) : (
               <Link to="/play/daily"
-                className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-ai font-display text-[22px] font-extrabold text-bg">
+                className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-ai font-display text-[1.375rem] font-extrabold text-bg">
                 {session ? 'Keep going' : 'Play'} <ChevronRight />
               </Link>
             )}
           </>
         ) : (
           <>
-            <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">No daily yet.</h1>
-            <p className="text-[15px] text-muted">Today's ten are not ready. Practice is open while we fix it.</p>
+            <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">No daily yet.</h1>
+            <p className="text-[0.9375rem] text-muted">Today's ten are not ready. Practice is open while we fix it.</p>
           </>
         )}
       </Card>
@@ -125,13 +145,13 @@ export default function Home() {
       <div className="grid grid-cols-2 gap-3">
         <Link to="/play/practice" className="flex flex-col gap-1 rounded-[20px] bg-surface p-4">
           <span className="font-display text-lg font-bold">Practice</span>
-          <span className="text-[13px] text-muted">Unscored. Keep going after your daily.</span>
+          <span className="text-[0.8125rem] text-muted">Unscored. Keep going after your daily.</span>
         </Link>
         <Link to="/groups" className="flex flex-col gap-1 rounded-[20px] bg-surface p-4">
           {group ? (
             <>
               <span className="font-display text-lg font-bold">{group.name}</span>
-              <span className="text-[13px] text-muted">
+              <span className="text-[0.8125rem] text-muted">
                 {group.rank ? `${ordinal(group.rank)} today. ` : ''}
                 {group.played ? `${plural(group.played, 'friend has', 'friends have')} played.` : 'Nobody else has played yet.'}
               </span>
@@ -139,14 +159,14 @@ export default function Home() {
           ) : (
             <>
               <span className="font-display text-lg font-bold">Join a group</span>
-              <span className="text-[13px] text-muted">Play the same ten as your friends.</span>
+              <span className="text-[0.8125rem] text-muted">Play the same ten as your friends.</span>
             </>
           )}
         </Link>
       </div>
 
       {home.freezes_left > 0 && (
-        <p className="flex items-center gap-2.5 text-[13px] text-muted">
+        <p className="flex items-center gap-2.5 text-[0.8125rem] text-muted">
           <FreezeIcon size={18} className="text-ai" />
           {plural(home.freezes_left, 'streak freeze', 'streak freezes')} ready. It saves you if you miss a day.
         </p>

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { supabase } from '../../lib/api'
+import type { Answer } from '../../components/game'
+import { ItemBody, questionFor } from '../../components/items'
+import { RevealView } from '../../components/reveal'
+import { SwipeDeck } from '../../components/swipe'
+import { supabase, type RoundItem } from '../../lib/api'
 import { btnGhost, btnPrimary, input } from './AdminLayout'
 import { blurDerivative, cleanAudio, cleanPhoto, MAX_PHOTO_BYTES, MAX_VOICE_SECONDS, PHOTO_TYPES, VOICE_TYPES } from './media'
 
@@ -17,7 +21,7 @@ type Row = {
   created_at: string; item_stats: { votes: number; fooled_pct: number; avg_confidence: number } | null
   tells: { name: string } | null
 }
-type Tell = { id: string; name: string; verified: boolean }
+type Tell = { id: string; name: string; verified: boolean; explanation: string; action_text: string }
 
 type Draft = {
   id: string; isNew: boolean; type: Row['type']; question: Row['question']; caption: string; text_body: string
@@ -46,7 +50,7 @@ export default function Items() {
   const load = useCallback(async () => {
     const [{ data: items }, { data: t }, { data: u }] = await Promise.all([
       supabase.from('items').select('id, type, question, caption, status, difficulty, is_gold, burned, tell_id, created_at, item_stats(votes, fooled_pct, avg_confidence), tells(name)').order('created_at', { ascending: false }),
-      supabase.from('tells').select('id, name, verified').order('name'),
+      supabase.from('tells').select('id, name, verified, explanation, action_text').order('name'),
       supabase.auth.getUser(),
     ])
     setRows((items ?? []) as unknown as Row[])
@@ -133,6 +137,7 @@ function Editor({ draft: d, setDraft, tells, me, onDone }: {
   const [preview, setPreview] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const set = (patch: Partial<Draft>) => setDraft({ ...d, ...patch })
   const answers = d.question === 'ai_or_real' ? ['ai', 'real'] : ['scam', 'legit']
 
@@ -296,7 +301,45 @@ function Editor({ draft: d, setDraft, tells, me, onDone }: {
         <button type="button" className={btnGhost} disabled={busy} onClick={() => save('review')}>Send to review</button>
         <button type="button" className={btnPrimary} disabled={busy || missing.length > 0} onClick={() => save('live')}>Publish</button>
         {!d.isNew && d.status === 'live' && <button type="button" className={btnGhost} disabled={busy} onClick={() => save('retired')}>Retire</button>}
+        <button type="button" className={btnGhost} onClick={() => setPreviewing((p) => !p)} aria-expanded={previewing}>Preview as player</button>
       </div>
+      {previewing && <PlayerPreview d={d} mediaUrl={preview} tell={tell} />}
     </div>
+  )
+}
+
+// The item exactly as players get it: the real round card and reveal, fed from the editor's
+// unsaved values. Nothing is written: no session, no swipe, no analytics.
+function PlayerPreview({ d, mediaUrl, tell }: { d: Draft; mediaUrl: string | null; tell: Tell | undefined }) {
+  const [said, setSaid] = useState<{ answer: Answer; confidence: number } | null>(null)
+  const item: RoundItem = {
+    id: d.id, type: d.type, question: d.question, position: 1, media_url: mediaUrl, text_body: d.text_body || null,
+    caption: d.caption || null, duration_ms: d.duration_ms, peaks: d.peaks,
+  }
+  const correct = (d.correct_answer || (d.question === 'ai_or_real' ? 'ai' : 'scam')) as Answer
+  return (
+    <section aria-label="Player preview" className="flex flex-col gap-3">
+      <div className="flex gap-2" role="group" aria-label="Preview phase">
+        <button type="button" className={btnGhost} aria-pressed={!said} onClick={() => setSaid(null)}>Answer</button>
+        <button type="button" className={btnGhost} aria-pressed={!!said} onClick={() => setSaid({ answer: correct, confidence: 80 })}>Reveal</button>
+        {!d.correct_answer && <p className="self-center text-xs text-muted">No correct answer set: the reveal assumes {correct}.</p>}
+      </div>
+      <div data-theme="ink" className="flex h-[760px] w-[390px] flex-col gap-4 overflow-y-auto rounded-[32px] border border-line bg-bg p-5 text-text">
+        {said ? (
+          <RevealView preview item={item} index={0} total={10} isLast={false} busy={false} confidence={said.confidence}
+            onNext={() => setSaid(null)} onToast={() => {}}
+            data={{
+              correct: said.answer === correct, your_answer: said.answer, correct_answer: correct,
+              tell: tell ? { name: tell.name, explanation: tell.explanation, action_text: tell.action_text, annotation: d.annotation } : null,
+              transcript: d.transcript || null, alt_text: d.alt_text || null, crowd: null, learned_new_tell: false, running_score: 0,
+            }} />
+        ) : (
+          <SwipeDeck key={d.id} variant={d.question === 'scam_or_legit' ? 'scam-legit' : 'ai-nah'} question={questionFor(item)}
+            onCommit={(answer, confidence) => setSaid({ answer, confidence })}>
+            <ItemBody item={item} />
+          </SwipeDeck>
+        )}
+      </div>
+    </section>
   )
 }

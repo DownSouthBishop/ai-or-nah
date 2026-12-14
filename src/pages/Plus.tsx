@@ -73,7 +73,7 @@ export default function Plus() {
       <button type="button" aria-label="Close" onClick={() => navigate(-1)}
         className="flex size-11 items-center justify-center self-end rounded-full bg-surface"><CloseIcon /></button>
       <Logomark size={40} />
-      <h1 className="font-display text-[44px] leading-none font-extrabold tracking-[-1.5px]">AI or Nah <span className="text-ai">Plus</span></h1>
+      <h1 className="font-display text-[2.75rem] leading-none font-extrabold tracking-[-1.5px]">AI or Nah <span className="text-ai">Plus</span></h1>
       <p className="text-base leading-[1.45] text-muted">The daily stays free for everyone. Plus is for people who want more to practice with.</p>
       <ul className="flex flex-col gap-3.5">
         {PERKS.map((p) => <li key={p} className="flex items-start gap-3 text-base leading-[1.4] font-medium"><Check />{p}</li>)}
@@ -82,14 +82,14 @@ export default function Plus() {
       <div className="mt-auto flex flex-col items-center gap-1 rounded-[28px] bg-surface p-5 text-center">
         {isPlus ? (
           <>
-            <p className="font-display text-[30px] font-extrabold">Plus is on</p>
-            <p className="text-[13px] text-muted">Renews {new Date(plusUntil!).toLocaleDateString()}.</p>
+            <p className="font-display text-[1.875rem] font-extrabold">Plus is on</p>
+            <p className="text-[0.8125rem] text-muted">Renews {new Date(plusUntil!).toLocaleDateString()}.</p>
           </>
         ) : (
           <>
             {/* Price before any button. No dark patterns. */}
-            <p className="font-display text-[30px] font-extrabold">{PLUS_PRICE} a month</p>
-            <p className="text-[13px] text-muted">Cancel any time from Manage billing on this screen.</p>
+            <p className="font-display text-[1.875rem] font-extrabold">{PLUS_PRICE} a month</p>
+            <p className="text-[0.8125rem] text-muted">Cancel any time from Manage billing on this screen.</p>
           </>
         )}
       </div>

@@ -57,7 +57,7 @@ export function AnswerButtons({
           disabled={disabled}
           onClick={() => onAnswer(b.answer)}
           className={`flex items-center justify-center gap-2 font-display font-extrabold disabled:opacity-50 ${
-            parents ? 'h-[72px] rounded-[22px] text-2xl' : 'h-[68px] rounded-[20px] text-[22px]'
+            parents ? 'h-[72px] rounded-[22px] text-2xl' : 'h-[68px] rounded-[20px] text-[1.375rem]'
           } ${b.cls}`}
         >
           {!parents && i === 0 && <ChevronLeft />}
@@ -97,7 +97,7 @@ export function CrowdBar({ leftLabel, rightLabel, leftPct }: { leftLabel: string
   const left = Math.round(leftPct)
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex justify-between text-[15px] text-muted">
+      <div className="flex justify-between text-[0.9375rem] text-muted">
         <span>{leftLabel}: {left}%</span>
         <span>{rightLabel}: {100 - left}%</span>
       </div>
@@ -112,7 +112,7 @@ export function CrowdBar({ leftLabel, rightLabel, leftPct }: { leftLabel: string
 export function BigScore({ score, total, size = 96 }: { score: number; total: number; size?: number }) {
   const shown = useCountUp(score)
   return (
-    <p className="font-display leading-[0.95] font-extrabold tracking-[-4px]" style={{ fontSize: size }}
+    <p className="font-display leading-[0.95] font-extrabold tracking-[-4px]" style={{ fontSize: `${size / 16}rem` }}
       aria-label={`${score} out of ${total}`}>
       {shown}<span className="text-muted">/{total}</span>
     </p>
@@ -132,7 +132,7 @@ export function ResultGrid({ results, labels, tile = 36, radius = 8 }: { results
         <span
           key={i}
           style={{ height: tile, borderRadius: radius, animationDelay: `${200 + i * 40}ms` }}
-          className={`anim-tile flex flex-1 items-center justify-center text-[13px] font-semibold ${
+          className={`anim-tile flex flex-1 items-center justify-center text-[0.8125rem] font-semibold ${
             r ? 'bg-text text-bg' : 'border-2 border-dashed border-nah text-nah'
           }`}
         >

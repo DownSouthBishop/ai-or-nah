@@ -237,12 +237,40 @@ export interface Home {
 }
 
 // The first time a player shows up, store their device time zone so "today" is their today.
-// Later changes need the player to confirm (stage 7), so this only replaces the UTC default.
-export async function syncTimezone() {
+// After that a different device zone is only offered (returned here), never applied silently,
+// so travelling cannot break a streak. Declining is remembered per zone on this device.
+export async function syncTimezone(): Promise<string | null> {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
   const { data } = await supabase.auth.getUser()
-  if (!data.user || !tz) return
-  await supabase.from('players').update({ tz }).eq('id', data.user.id).eq('tz', 'UTC')
+  if (!data.user || !tz) return null
+  const { data: p } = await supabase.from('players').select('tz').eq('id', data.user.id).single()
+  if (!p || p.tz === tz) return null
+  if (p.tz === 'UTC') {
+    await supabase.from('players').update({ tz }).eq('id', data.user.id).eq('tz', 'UTC')
+    return null
+  }
+  try { if (localStorage.getItem('aon_tz_declined') === tz) return null } catch { /* storage blocked */ }
+  return tz
+}
+
+export async function setTimezone(tz: string) {
+  const { data } = await supabase.auth.getUser()
+  if (!data.user) return
+  const { error } = await supabase.from('players').update({ tz }).eq('id', data.user.id)
+  if (error) throw error
+}
+
+export function declineTimezone(tz: string) {
+  try { localStorage.setItem('aon_tz_declined', tz) } catch { /* storage blocked */ }
+}
+
+// "Pacific Time" for America/Los_Angeles; falls back to the city name.
+export function zoneName(tz: string) {
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longGeneric' }).formatToParts().find((x) => x.type === 'timeZoneName')!.value
+  } catch {
+    return tz.split('/').pop()!.replace(/_/g, ' ')
+  }
 }
 
 // Attach an email to the anonymous account; progress stays because it is the same user.

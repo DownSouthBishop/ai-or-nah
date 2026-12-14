@@ -33,7 +33,7 @@ export default function FirstDone() {
       <div className="flex flex-col gap-2">
         <p className="caps">Your first three</p>
         <BigScore score={result.score} total={result.total} />
-        <p className="font-display text-[22px] leading-tight font-extrabold">
+        <p className="font-display text-[1.375rem] leading-tight font-extrabold">
           {allRight ? 'All three. You are hard to fool.' : 'One of those would have fooled you in real life.'}
         </p>
       </div>
@@ -43,7 +43,7 @@ export default function FirstDone() {
       <EmailAsk body="Tomorrow's daily is ten items. Add an email so your streak and rank follow you." />
 
       <div className="mt-auto flex flex-col items-center gap-4">
-        <Link to="/home" className="flex min-h-11 items-center text-[15px] font-semibold underline">Not now, take me to today</Link>
+        <Link to="/home" className="flex min-h-11 items-center text-[0.9375rem] font-semibold underline">Not now, take me to today</Link>
         <p className="text-center text-xs text-muted">We ask for your email after you have played, never before.</p>
       </div>
     </Screen>

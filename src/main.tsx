@@ -28,7 +28,7 @@ function Root() {
 function Crashed() {
   return (
     <Screen className="justify-center">
-      <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">That broke.</h1>
+      <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">That broke.</h1>
       <p className="text-muted">Something went wrong on our side.</p>
       <a href="/home" className="flex h-14 items-center justify-center rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">
         Back to home
@@ -46,7 +46,7 @@ function FriendRound() {
 function NotYet() {
   return (
     <Screen className="justify-center gap-5">
-      <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">Come back when you are 18.</h1>
+      <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">Come back when you are 18.</h1>
       <p className="text-muted">This game uses realistic scams and fakes, so it is for adults only. Thanks for being straight with us.</p>
     </Screen>
   )

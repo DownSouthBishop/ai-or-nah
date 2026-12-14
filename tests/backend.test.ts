@@ -5,7 +5,7 @@
 // anonymous players can't read content tables, submit_swipe is idempotent, shares hide answers.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { execSync } from 'node:child_process'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 // Local stack keys come from `supabase status`; if nothing is configured, the suite is skipped.
 function localEnv(): Record<string, string> {
@@ -200,5 +200,53 @@ run('backend security and flow', { timeout: 60_000 }, () => {
     const outsider = await anonPlayer()
     const { data: hidden } = await outsider.from('groups').select('id')
     expect(hidden).toEqual([])
+  })
+})
+
+run('daily reminder (web push)', { timeout: 60_000 }, () => {
+  // The sender would otherwise try these fake endpoints every day.
+  afterAll(async () => { await createClient(URL!, SERVICE!, opts).from('push_subscriptions').delete().like('endpoint', 'https://push.example.com/%') })
+
+  // A syntactically valid subscription; nothing is sent here (due_reminders only picks and marks).
+  const sub = (tag: string) => ({ p_endpoint: `https://push.example.com/${tag}-${crypto.randomUUID()}`, p_p256dh: 'BPk'.padEnd(87, 'x'), p_auth: 'a'.repeat(22) })
+
+  it('players save their own subscription but cannot read subscriptions or pick who is due', async () => {
+    const svc = createClient(URL!, SERVICE!, opts)
+    const p = await anonPlayer()
+    const s = sub('own')
+    expect((await p.rpc('save_push', s)).error).toBeNull()
+    const { data: rows } = await p.from('push_subscriptions').select('endpoint')
+    expect(rows ?? []).toEqual([])
+    expect((await p.rpc('due_reminders')).error).not.toBeNull()
+    expect((await createClient(URL!, ANON!, opts).rpc('save_push', sub('anon'))).error).not.toBeNull()
+    const { data: saved } = await svc.from('push_subscriptions').select('player_id').eq('endpoint', s.p_endpoint).single()
+    expect(saved!.player_id).toBe((await p.auth.getUser()).data.user!.id)
+  })
+
+  it('due at the usual hour, at most once a day, never after playing or with reminders off', async () => {
+    const svc = createClient(URL!, SERVICE!, opts)
+    const player = async (tag: string) => {
+      const p = await anonPlayer()
+      const id = (await p.auth.getUser()).data.user!.id
+      const s = sub(tag)
+      await p.rpc('save_push', s)
+      await svc.from('players').update({ tz: 'UTC', reminder_on: true }).eq('id', id)
+      // Usual start hour = now (UTC), from their recent daily starts.
+      await svc.from('events').insert([0, 1, 2].map((d) => ({ player_id: id, name: 'daily_start', created_at: new Date(Date.now() - d * 86_400_000).toISOString() })))
+      return { p, id, endpoint: s.p_endpoint }
+    }
+    const due = await player('due')
+    const off = await player('off')
+    await svc.from('players').update({ reminder_on: false }).eq('id', off.id)
+    const played = await player('played')
+    const today = await svc.from('daily_sets').select('id').eq('day', new Date().toISOString().slice(0, 10)).maybeSingle()
+    if (today.data) await svc.from('sessions').insert({ player_id: played.id, kind: 'daily', daily_id: today.data.id, total: 10 })
+
+    const picked = ((await svc.rpc('due_reminders')).data ?? []).map((r: { endpoint: string }) => r.endpoint)
+    expect(picked).toContain(due.endpoint)
+    expect(picked).not.toContain(off.endpoint)
+    if (today.data) expect(picked).not.toContain(played.endpoint)
+    const again = ((await svc.rpc('due_reminders')).data ?? []).map((r: { endpoint: string }) => r.endpoint)
+    expect(again).not.toContain(due.endpoint)
   })
 })

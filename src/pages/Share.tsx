@@ -33,7 +33,7 @@ export default function Share() {
   if (failed) {
     return (
       <Screen className="justify-center">
-        <h1 className="font-display text-[34px] leading-none font-extrabold">Nothing to share yet.</h1>
+        <h1 className="font-display text-[2.125rem] leading-none font-extrabold">Nothing to share yet.</h1>
         <Link to="/home" className="flex h-14 items-center justify-center rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">Back to home</Link>
       </Screen>
     )
@@ -82,7 +82,7 @@ export default function Share() {
               <span className="flex items-center gap-2 font-display text-lg font-extrabold">
                 <Logomark size={24} mono /> AI or Nah?
               </span>
-              {result.daily_number && <span className="text-[13px] font-semibold text-[#4A4A58]">Daily {result.daily_number}</span>}
+              {result.daily_number && <span className="text-[0.8125rem] font-semibold text-[#4A4A58]">Daily {result.daily_number}</span>}
             </div>
             {fooled ? (
               <>
@@ -94,13 +94,13 @@ export default function Share() {
                 <p className="font-display text-2xl font-extrabold">Did it fool you?</p>
               </>
             ) : (
-              <p className="font-display text-[56px] leading-none font-extrabold tracking-[-3px]">
+              <p className="font-display text-[3.5rem] leading-none font-extrabold tracking-[-3px]">
                 {result.score}<span className="text-[#4A4A58]">/{result.total}</span>
               </p>
             )}
             <div className="flex items-center justify-between border-t-2 border-[#0F0F13] pt-3">
               <span className="text-sm font-semibold">{result.score}/{result.total} · {result.rank.name}</span>
-              <span className="font-display text-[15px] font-bold tracking-[1px]" aria-label={`${result.score} right, ${result.total - result.score} wrong`}>
+              <span className="font-display text-[0.9375rem] font-bold tracking-[1px]" aria-label={`${result.score} right, ${result.total - result.score} wrong`}>
                 {result.grid.map((r) => (r ? '■' : '□')).join('')}
               </span>
             </div>
@@ -110,7 +110,7 @@ export default function Share() {
         )}
       </div>
 
-      <p className="text-center text-[13px] text-muted">The answer stays hidden. A friend who taps the link plays in the browser, no install.</p>
+      <p className="text-center text-[0.8125rem] text-muted">The answer stays hidden. A friend who taps the link plays in the browser, no install.</p>
 
       <div className="mt-auto grid grid-cols-3 gap-2.5">
         <button type="button" disabled={!share || busy} onClick={() => send(true)}
@@ -120,7 +120,7 @@ export default function Share() {
         <button type="button" disabled={!share} onClick={copy}
           className="h-14 rounded-[18px] bg-surface text-sm font-bold disabled:opacity-50">Copy link</button>
       </div>
-      <Link to="/home" className="flex h-11 items-center justify-center text-[15px] text-muted underline">Done</Link>
+      <Link to="/home" className="flex h-11 items-center justify-center text-[0.9375rem] text-muted underline">Done</Link>
       <Toast message={toast} />
     </Screen>
   )

@@ -10,16 +10,10 @@ import { AgeGate } from '../components/age-gate'
 import { track } from '../lib/analytics'
 import { api, ApiError, type Reveal, type Round, type RoundItem, type RoundKind } from '../lib/api'
 import type { InputKind } from '../components/swipe'
+import { questionFor } from '../components/items'
 
 const COMPLETE_EVENT: Partial<Record<RoundKind, string>> = { first: 'first_session_complete', daily: 'daily_complete', friend: 'friend_round_complete' }
 const START_EVENT: Partial<Record<RoundKind, string>> = { first: 'first_session_start', daily: 'daily_start' }
-
-const QUESTION: Record<string, string> = {
-  'photo:ai_or_real': 'Real photo, or AI?',
-  'voice:ai_or_real': 'Real voice, or AI clone?',
-  'text:ai_or_real': 'Real person, or AI?',
-}
-const questionFor = (i: RoundItem) => (i.question === 'scam_or_legit' ? 'Scam, or legit?' : QUESTION[`${i.type}:ai_or_real`])
 
 const FIRST_HINT: Record<string, string> = {
   photo: 'Swipe or tap. Nah means a real photo. Drag farther when you are sure.',
@@ -167,7 +161,7 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
       : ERRORS[error] ?? { title: 'Something went wrong.', body: 'Check your connection and try again.' }
     return (
       <Screen className="justify-center">
-        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-1px]">{msg.title}</h1>
+        <h1 className="font-display text-[2.125rem] leading-none font-extrabold tracking-[-1px]">{msg.title}</h1>
         <p className="text-muted">{msg.body}</p>
         <Link to={error === 'no_daily' ? '/play/practice' : '/home'}
           className="flex h-14 items-center justify-center rounded-[20px] bg-ai font-display text-xl font-extrabold text-bg">
@@ -210,12 +204,12 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
           <header className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
               {first ? <Logomark size={32} /> : (
-                <span className="text-[13px] font-medium text-muted">
+                <span className="text-[0.8125rem] font-medium text-muted">
                   {round.daily_number ? `Daily ${round.daily_number}` : { friend: 'Friend round', revisit: 'Revisit' }[kind as string] ?? 'Practice'}
                 </span>
               )}
               <div className="flex items-center gap-2.5">
-                <span className="text-[13px] font-medium text-muted">
+                <span className="text-[0.8125rem] font-medium text-muted">
                   {first ? `${index + 1} of ${round.total}` : `Question ${index + 1} of ${round.total}`}
                 </span>
                 {first && <ProgressDots total={round.total} current={index} />}

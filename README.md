@@ -38,7 +38,9 @@ npm run build
 npx wrangler pages deploy dist --project-name ai-or-nah --branch main
 ```
 
-Run wrangler from a folder outside the repo (pass the full path to `dist`). Inside the repo it
+Run wrangler from a folder outside the repo (pass the full path to `dist`), with a copy of the repo's
+`functions/` folder next to it: that is the link-preview function for shared rounds (`/s/:token`).
+Inside the repo it
 may try to "configure the project" and half-install itself into node_modules; `npm prune` fixes that.
 Cloudflare Pages serves the app as a single-page app (unknown paths fall back to index.html).
 
@@ -61,6 +63,8 @@ Do not use `supabase config push` as a preview: it applies immediately when not 
 | `APP_URL` | Production URL for share links and Stripe redirects (defaults to localhost) |
 | `PLUS_PRICE_CENTS` | Plus price (default 399). Also set `VITE_PLUS_PRICE` for the label |
 | `DEVICE_SALT` | Optional: salt for the daily device hash (defaults to a server secret) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Daily reminder push (set). The public key is also in `src/lib/push.ts` |
+| `PUSH_CRON_SECRET` | Lets the hourly job call `send_reminders` (set). Same value as Vault secret `push_cron_secret` |
 
 Without them those features fail gracefully ("Vault is offline", "Plus is not open yet").
 
@@ -72,18 +76,15 @@ Then sign in at `/admin` with a magic link. Publishing an item needs a second ad
 
 ## Before launch
 
-- Wipe test data: `supabase db reset --linked` (then re-seed real content).
+- Wipe test data: `supabase db reset --linked` (then re-seed real content). A reset also wipes Vault:
+  re-create `push_cron_secret` with the `PUSH_CRON_SECRET` value or reminders stop.
 - Real media with provenance, verified tells, 20+ gold items, 100 reviewed items, a 14-day daily queue.
 - Custom SMTP for auth emails; switch the Supabase org to Pro; set `APP_URL` and the site URL.
 - Legal review of privacy policy, terms, 18+ gate and data opt-in wording.
 
-## Not built yet (deliberate)
+## Daily reminder
 
-- **Daily reminder web push** (needs VAPID keys, a push subscription table and a sender job). The
-  "One daily reminder" setting is stored and ready.
-- **Link previews for `/s/:token`** (Open Graph `og_share` function): needs the production host to
-  route crawlers to it.
-- **"Preview as player"** in the admin item editor.
-- **Time-zone change confirmation**: the first device time zone is saved; later changes are not
-  prompted yet.
-- **Type sized in rem** for browser font-size settings (browser zoom to 200% already works).
+An hourly job (`send-reminders`) sends at most one push a day, at each player's usual start hour
+(median of their last 7 daily starts; 7pm until then), skipping anyone who already played or turned
+the setting off. The prompt shows once after a finished daily, and turning the setting on in Settings
+subscribes that device. On iPhone, push works only after the app is added to the home screen (iOS 16.4+).
