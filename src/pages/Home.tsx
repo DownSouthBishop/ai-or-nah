@@ -163,6 +163,14 @@ export default function Home() {
             </>
           )}
         </Link>
+        <Link to="/parents" className="flex flex-col gap-1 rounded-[20px] bg-surface p-4">
+          <span className="font-display text-lg font-bold">Protect your parents</span>
+          <span className="text-[0.8125rem] text-muted">A plain five-question scam check to send them.</span>
+        </Link>
+        <Link to="/hard" className="flex flex-col gap-1 rounded-[20px] bg-surface p-4">
+          <span className="font-display text-lg font-bold">Hard mode</span>
+          <span className="text-[0.8125rem] text-muted">Talk the vault bot into giving up its secret.</span>
+        </Link>
       </div>
 
       {home.freezes_left > 0 && (

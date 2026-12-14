@@ -28,7 +28,12 @@ test('first-done shows the score, typed tiles and the email ask; Not now goes ho
   await expect(page.getByText(/Daily \d+/)).toBeVisible()
   await expect(page.getByRole('img', { name: /today is/ })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-home.png` })
+  // Parents and hard mode are open before any daily is played.
+  await expect(page.getByRole('link', { name: /Protect your parents/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Hard mode/ })).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-home.png`, fullPage: true })
+  await page.getByRole('link', { name: /Hard mode/ }).click()
+  await expect(page.getByRole('heading', { name: 'Crack the vault bot.' })).toBeVisible()
 })
 
 test('daily: play ten, see result with rank, open the share card, copy link', async ({ page }) => {
