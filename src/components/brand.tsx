@@ -25,7 +25,8 @@ export function Wordmark({ size = 32 }: { size?: number }) {
 const SHIELD = 'M36 4l28 10v20c0 18-12 30-28 36C20 64 8 52 8 34V14z'
 
 // Badge style per rank (spec, screen 12).
-export function RankBadge({ rank, size = 72 }: { rank: Rank; size?: number }) {
+// Plus members get the Plus badge: a cream outline and an orange spark on the same shield.
+export function RankBadge({ rank, size = 72, plus = false }: { rank: Rank; size?: number; plus?: boolean }) {
   const fill = {
     'Easy Mark': 'var(--surface-2)',
     Skeptic: 'var(--line)',
@@ -36,8 +37,8 @@ export function RankBadge({ rank, size = 72 }: { rank: Rank; size?: number }) {
   const easy = rank === 'Easy Mark'
   const clipId = useId()
   return (
-    <svg width={size} height={size} viewBox="0 0 72 72" role="img" aria-label={`${rank} badge`}>
-      <path d={SHIELD} fill={fill} />
+    <svg width={size} height={size} viewBox="0 0 72 72" role="img" aria-label={`${rank} badge${plus ? ', Plus' : ''}`}>
+      <path d={SHIELD} fill={fill} {...(plus && { stroke: 'var(--text)', strokeWidth: 3, strokeLinejoin: 'round' as const })} />
       {rank === 'Human Lie Detector' && (
         <>
           <clipPath id={clipId}>
@@ -48,6 +49,7 @@ export function RankBadge({ rank, size = 72 }: { rank: Rank; size?: number }) {
       )}
       <circle cx="36" cy="34" r="13" fill="none" stroke={easy ? 'var(--muted)' : 'var(--bg)'} strokeWidth="5" />
       {!easy && <circle cx="36" cy="34" r="5" fill="var(--bg)" />}
+      {plus && <path d="M60 4l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--nah)" stroke="var(--bg)" strokeWidth="1.5" />}
     </svg>
   )
 }

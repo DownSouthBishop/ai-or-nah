@@ -30,6 +30,53 @@ test('analytics: own events land in the events table, nothing else', async ({ pa
   expect(JSON.stringify(data)).not.toMatch(/@|correct_answer/) // no personal data, no answers
 })
 
+test('plus perks: history charts and badge for Plus, server-side gated for free players', async ({ page }) => {
+  test.setTimeout(180_000)
+  const keys = JSON.parse(execSync(`supabase projects api-keys --project-ref ${REF} -o json`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+  const svc = createClient(`https://${REF}.supabase.co`, keys.find((k: { name: string }) => k.name === 'service_role').api_key, { auth: { persistSession: false } })
+
+  // Free player: the server sends no history at all, and the screens say it comes with Plus.
+  await page.goto('/you')
+  await expect(page.getByText(/Your last 30 dailies as a chart come with/)).toBeVisible({ timeout: 20_000 })
+  const token = await page.evaluate(() => JSON.parse(localStorage.getItem('sb-qqhbgjzntveookubeggz-auth-token')!))
+  const free = await (await page.request.post(`https://${REF}.supabase.co/functions/v1/get_profile`, {
+    headers: { Authorization: `Bearer ${token.access_token}`, apikey: keys.find((k: { name: string }) => k.name === 'anon').api_key }, data: {},
+  })).json()
+  expect(free.history).toBeNull()
+
+  // With only the 12 sample items, the 60-day no-repeat rule stops the nightly build after day one.
+  // Fixture: make sure today (UTC, the test time zone) has a set, as an admin would.
+  const today = new Date().toISOString().slice(0, 10)
+  const { data: existing } = await svc.from('daily_sets').select('id').eq('day', today).maybeSingle()
+  if (!existing) {
+    const { data: last } = await svc.from('daily_sets').select('number').order('number', { ascending: false }).limit(1).maybeSingle()
+    const { data: set } = await svc.from('daily_sets').insert({ day: today, number: (last?.number ?? 0) + 1 }).select('id').single()
+    const { data: live } = await svc.from('items').select('id').eq('status', 'live').limit(10)
+    await svc.from('daily_set_items').insert(live!.map((i, n) => ({ daily_id: set!.id, position: n + 1, item_id: i.id })))
+  }
+
+  // Make this player Plus (as the Stripe webhook would) and play today's daily.
+  await svc.from('players').update({ plus_until: new Date(Date.now() + 30 * 86_400_000).toISOString() }).eq('id', token.user.id)
+  await page.goto('/play/daily')
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole('button', { name: /^(AI|Scam)$/ }).first().click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/It was/)
+    await page.getByRole('button', { name: i === 9 ? /See my score/ : /^Next/ }).click()
+  }
+  await expect(page).toHaveURL(/\/result\//)
+
+  await page.goto('/you')
+  await expect(page.getByRole('img', { name: /badge, Plus/ })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('table', { name: 'Daily score history' })).toBeAttached()
+  await page.goto('/learn')
+  await expect(page.getByText('Calibration over time')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('table', { name: 'Pretty-sure hit rate by week' })).toBeAttached()
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/18-learn-plus.png`, fullPage: true })
+  await page.goto('/you')
+  await expect(page.getByRole('img', { name: /badge, Plus/ })).toBeVisible()
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/19-you-plus.png`, fullPage: true })
+})
+
 test('keyboard: the skip link is the first stop and jumps to the content', async ({ page }) => {
   await page.goto('/play/first')
   await expect(page.getByRole('heading', { name: /Real photo, or AI\?/ })).toBeVisible()

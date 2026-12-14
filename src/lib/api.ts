@@ -209,11 +209,13 @@ export interface Profile {
   accuracy: number | null
   by_type: { type: ItemType; answered: number; pct: number | null }[]
   rank: RankInfo
+  history: { day: string; number: number; score: number; total: number }[] | null // Plus only
 }
 
 export interface Learn {
   tells: ({ id: string; name: string; learned: false } | { id: string; name: string; learned: true; explanation: string; action_text: string; met: string[] })[]
   calibration: { n: number; hit_rate: number | null; target: number }
+  calibration_history: { week: string; n: number; hit_rate: number | null }[] | null // Plus only
   revisit: number
 }
 

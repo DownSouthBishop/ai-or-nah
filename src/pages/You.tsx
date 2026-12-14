@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { RankBadge, RANKS, type Rank } from '../components/brand'
+import { ScoreHistory } from '../components/charts'
 import { ChevronRight } from '../components/icons'
 import { Screen, TabBar } from '../components/layout'
 import { api, type Profile } from '../lib/api'
@@ -38,7 +39,7 @@ export default function You() {
       ) : (
         <>
           <section className="flex items-center gap-4 rounded-[28px] bg-surface p-5">
-            <RankBadge rank={rank} />
+            <RankBadge rank={rank} plus={p.plus} />
             <div className="flex flex-col gap-0.5">
               <p className="caps">{p.display_name ?? p.handle}</p>
               <p className="font-display text-[26px] leading-tight font-extrabold text-ai">{rank}</p>
@@ -84,6 +85,13 @@ export default function You() {
                 <span className="w-10 text-right text-sm font-bold">{t.pct === null ? '–' : `${t.pct}%`}</span>
               </div>
             ))}
+          </section>
+
+          <section className="flex flex-col gap-3 rounded-[20px] bg-surface px-5 py-4" aria-labelledby="history-title">
+            <h2 id="history-title" className="caps">Score history</h2>
+            {p.history
+              ? <ScoreHistory history={p.history} />
+              : <p className="text-[13px] text-muted">Your last 30 dailies as a chart come with <Link to="/you/plus" className="text-text underline">Plus</Link>.</p>}
           </section>
 
           <Link to="/you/plus" className="flex items-center justify-between rounded-[20px] bg-text px-5 py-3.5 font-display text-[17px] font-extrabold text-bg">

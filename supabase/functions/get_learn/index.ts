@@ -8,9 +8,11 @@ const MIN_SURE = 10 // calibration needs at least this many "Pretty sure" answer
 
 serve(z.object({}), async (_input, req) => {
   const uid = await playerId(req)
+  const player = must(await admin.from('players').select('plus_until').eq('id', uid).single())
+  const plus = !!player.plus_until && new Date(player.plus_until) > new Date()
   const tells = must(await admin.from('tells').select('id, name, explanation, action_text').eq('verified', true).order('name'))
   const learned = new Set(must(await admin.from('tells_learned').select('tell_id').eq('player_id', uid)).map((t) => t.tell_id))
-  const swipes = must(await admin.from('swipes').select('correct, confidence, context, items(caption, type, tell_id)').eq('player_id', uid))
+  const swipes = must(await admin.from('swipes').select('correct, confidence, context, created_at, items(caption, type, tell_id)').eq('player_id', uid))
 
   const met = new Map<string, string[]>()
   for (const s of swipes) {
@@ -25,7 +27,23 @@ serve(z.object({}), async (_input, req) => {
   const sure = swipes.filter((s) => COUNTED.includes(s.context) && band(s.confidence) === 'Pretty sure')
   const hits = sure.filter((s) => s.correct).length
 
+  // Plus perk, enforced here: "pretty sure" hit rate per week, last 8 weeks (weeks start Monday, UTC).
+  let calibrationHistory: { week: string; n: number; hit_rate: number | null }[] | null = null
+  if (plus) {
+    const monday = (d: Date) => {
+      const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+      m.setUTCDate(m.getUTCDate() - ((m.getUTCDay() + 6) % 7))
+      return m.toISOString().slice(0, 10)
+    }
+    const weeks = Array.from({ length: 8 }, (_, i) => monday(new Date(Date.now() - (7 - i) * 7 * 86_400_000)))
+    calibrationHistory = weeks.map((week) => {
+      const inWeek = sure.filter((s) => monday(new Date(s.created_at)) === week)
+      return { week, n: inWeek.length, hit_rate: inWeek.length ? inWeek.filter((s) => s.correct).length / inWeek.length : null }
+    })
+  }
+
   return {
+    calibration_history: calibrationHistory,
     tells: tells.map((t) => learned.has(t.id)
       ? { id: t.id, name: t.name, learned: true, explanation: t.explanation, action_text: t.action_text, met: met.get(t.id) ?? [] }
       : { id: t.id, name: t.name, learned: false }),

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import { CalibrationHistory } from '../components/charts'
 import { Screen, TabBar, Toast, useToast } from '../components/layout'
 import { api, type Learn as LearnData } from '../lib/api'
 
@@ -80,6 +81,15 @@ export default function Learn() {
           </>
         )}
       </section>
+
+      {data && (
+        <section className="flex flex-col gap-3 rounded-[20px] bg-surface px-5 py-4" aria-labelledby="cal-history">
+          <h2 id="cal-history" className="caps">Calibration over time</h2>
+          {data.calibration_history
+            ? <CalibrationHistory weeks={data.calibration_history} target={data.calibration.target} />
+            : <p className="text-[13px] text-muted">Your week-by-week hit rate comes with <Link to="/you/plus" className="text-text underline">Plus</Link>.</p>}
+        </section>
+      )}
 
       {!!data?.revisit && (
         <section className="flex items-center gap-4 rounded-[20px] bg-surface px-5 py-4">
