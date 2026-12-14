@@ -4,6 +4,7 @@ Mobile-first web game: swipe on photos, voice clips and messages, decide AI or r
 learn one verified tell per answer. Behind the game, answers become weighted, opt-in research data.
 
 - Build spec: [`docs/build-spec.pdf`](docs/build-spec.pdf) · Screens: [`docs/full-product-canvas.pdf`](docs/full-product-canvas.pdf)
+- **New here? Start with [`docs/ONBOARDING.md`](docs/ONBOARDING.md).**
 - WIG entity brief: [`docs/ENTITY.md`](docs/ENTITY.md) · Backend contracts: [`docs/BACKEND.md`](docs/BACKEND.md)
 
 **Stack:** React 19 + Vite + TypeScript, Tailwind v4, React Router, Supabase (Postgres + RLS, auth,
@@ -24,7 +25,7 @@ npm run dev                  # http://127.0.0.1:5173
 ```
 npm test                 # unit: game rules, vault guards (23)
 npm run test:backend     # security + flow against a Supabase project (needs SUPABASE_* env, see tests/)
-npm run test:e2e         # Playwright in real Chrome against the dev server + hosted backend (20)
+npm run test:e2e         # Playwright in real Chrome against the dev server + hosted backend (24)
 ```
 
 Tests create anonymous players and sample data. Never point them at a project with real players.
