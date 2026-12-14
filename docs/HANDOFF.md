@@ -56,7 +56,7 @@ Ordered by what unblocks the most. Each has a GitHub issue with the same details
 ### A. Real content (#9): the biggest job, and urgent
 - **Why urgent:** the 12 sample items are used up and no item repeats within 60 days, so no new daily can
   be built. Until there is content, players only see Practice.
-- **Launch target:** about 150 items (60 photos, 45 voice clips, 45 texts), roughly half AI and half real
+- **Launch target:** about 150 items (45 photos, 45 voice clips, 60 texts), roughly half AI and half real
   per type, and about 30 "gold" items (answer beyond doubt). Long term about 600 (9 new per day).
 - **Every item needs:** six provenance fields (source, generator, verified_by, license, consent,
   created_on), the safety checklist, a verified tell, the correct answer, and a second admin to publish
@@ -130,7 +130,7 @@ Ordered by what unblocks the most. Each has a GitHub issue with the same details
 
 - **Tell:** a clue that helps spot a fake, shown after each answer. Only verified tells are taught.
 - **Gold item:** an item whose answer is beyond doubt, used to check player quality.
-- **Daily:** the same ten items for everyone each day (4 photo, 3 voice, 3 text; item 10 is the
+- **Daily:** the same ten items for everyone each day (3 photo, 3 voice, 4 text; texts and voice lead because that is where people lose money; item 10 is the
   previous days' hardest).
 - **Provenance:** where an item came from and how it was made, required to publish.
 - **Edge function:** server code on Supabase that the app calls (scoring, rounds, payments).

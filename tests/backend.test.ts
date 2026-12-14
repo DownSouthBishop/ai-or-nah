@@ -172,14 +172,15 @@ run('backend security and flow', { timeout: 60_000 }, () => {
     expect(friend.items.map((i: { id: string }) => i.id)).toEqual(firstItems.map((i) => i.id))
   })
 
-  it('build_daily makes a 4/3/3 set and get_round(daily) resumes the same session', async () => {
+  it('build_daily makes a 3/3/4 set and get_round(daily) resumes the same session', async () => {
     const { error } = await svc.rpc('build_daily', { p_days: 1 })
     expect(error).toBeNull()
     const r1 = await call(p1, 'get_round', { kind: 'daily' })
     const types = r1.items.map((i: { type: string }) => i.type)
     expect(types).toHaveLength(10)
-    expect(types.filter((t: string) => t === 'photo')).toHaveLength(4)
+    expect(types.filter((t: string) => t === 'photo')).toHaveLength(3)
     expect(types.filter((t: string) => t === 'voice')).toHaveLength(3)
+    expect(types.filter((t: string) => t === 'text')).toHaveLength(4)
     const r2 = await call(p1, 'get_round', { kind: 'daily' })
     expect(r2.session_id).toBe(r1.session_id)
   })

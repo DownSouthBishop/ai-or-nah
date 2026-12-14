@@ -52,7 +52,7 @@ test('plus perks: history charts and badge for Plus, server-side gated for free 
     const { data: last } = await svc.from('daily_sets').select('number').order('number', { ascending: false }).limit(1).maybeSingle()
     const { data: set } = await svc.from('daily_sets').insert({ day: today, number: (last?.number ?? 0) + 1 }).select('id').single()
     const live = []
-    for (const [type, n] of [['photo', 4], ['voice', 3], ['text', 3]] as const) {
+    for (const [type, n] of [['photo', 3], ['voice', 3], ['text', 4]] as const) {
       const { data } = await svc.from('items').select('id').eq('status', 'live').eq('type', type).limit(n)
       live.push(...data!)
     }

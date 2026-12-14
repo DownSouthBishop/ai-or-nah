@@ -36,7 +36,7 @@ export default function Daily() {
         <button type="button" className={btnPrimary} onClick={() => run(supabase.rpc('admin_rebuild_daily', { p_days: 14 }), 'Rebuilt unlocked days with no plays.')}>Rebuild</button>
       </div>
       {msg && <p role="status" className="text-muted">{msg}</p>}
-      {!days.length && <p className="text-muted">No sets yet. Rebuild needs at least 10 live items (4 photo, 3 voice, 3 text) not used in the last 60 days.</p>}
+      {!days.length && <p className="text-muted">No sets yet. Rebuild needs at least 10 live items (3 photo, 3 voice, 4 text) not used in the last 60 days.</p>}
       {days.map((d) => (
         <section key={d.id} className="rounded-2xl bg-surface p-4">
           <div className="mb-2 flex items-center gap-3">
