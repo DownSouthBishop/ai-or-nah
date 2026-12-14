@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/api'
 import { btnGhost, btnPrimary, input } from './AdminLayout'
-import { audioPeaks, blurDerivative, MAX_PHOTO_BYTES, MAX_VOICE_SECONDS, PHOTO_TYPES, VOICE_TYPES } from './media'
+import { blurDerivative, cleanAudio, cleanPhoto, MAX_PHOTO_BYTES, MAX_VOICE_SECONDS, PHOTO_TYPES, VOICE_TYPES } from './media'
 
 const PROV = ['source', 'generator', 'verified_by', 'license', 'consent', 'created_on'] as const
 const SAFETY = [
@@ -164,18 +164,22 @@ function Editor({ draft: d, setDraft, tells, me, onDone }: {
     }
     setBusy(true)
     try {
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? 'bin'
-      const path = `items/${d.id}/original.${ext}`
-      const { error } = await supabase.storage.from('media').upload(path, file, { upsert: true, contentType: file.type })
-      if (error) throw error
-      const patch: Partial<Draft> = { media_path: path }
+      // Only re-encoded, metadata-free media is uploaded: the original file never leaves the browser.
+      const store = async (path: string, blob: Blob) => {
+        const { error } = await supabase.storage.from('media').upload(path, blob, { upsert: true, contentType: blob.type })
+        if (error) throw error
+      }
+      const patch: Partial<Draft> = {}
       if (d.type === 'photo') {
-        const blurPath = `items/${d.id}/blur.webp`
-        await supabase.storage.from('media').upload(blurPath, await blurDerivative(file), { upsert: true, contentType: 'image/webp' })
-        patch.media_blur_path = blurPath
+        patch.media_path = `items/${d.id}/media.webp`
+        patch.media_blur_path = `items/${d.id}/blur.webp`
+        await store(patch.media_path, await cleanPhoto(file))
+        await store(patch.media_blur_path, await blurDerivative(file))
       } else {
-        const { peaks, durationMs } = await audioPeaks(file)
+        const { blob, peaks, durationMs } = await cleanAudio(file)
         if (durationMs > MAX_VOICE_SECONDS * 1000) throw new Error('Voice clips must be 60 seconds or less.')
+        patch.media_path = `items/${d.id}/media.wav`
+        await store(patch.media_path, blob)
         Object.assign(patch, { peaks, duration_ms: durationMs })
       }
       set(patch)

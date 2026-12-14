@@ -1,6 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { expect, test, type Browser } from '@playwright/test'
 import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { crc32 } from 'node:zlib'
 
 // Two throwaway admins prove the two-person publish rule end to end. Removed afterwards.
 const REF = 'qqhbgjzntveookubeggz'
@@ -89,6 +91,44 @@ test('an item needs a second admin to publish', async ({ browser }) => {
   // Clean up: retire the test item so it never reaches players' dailies.
   const { data } = await svc.from('items').select('id').eq('caption', caption).single()
   await svc.from('items').update({ status: 'retired' }).eq('id', data!.id)
+})
+
+// A PNG carrying an AI-tool tag in a tEXt chunk, the kind of metadata real generators write.
+function pngWithSoftwareTag(tag: string): Buffer {
+  const png = readFileSync('public/icons/icon-any-192.png')
+  const data = Buffer.from(`Software\0${tag}`, 'latin1')
+  const chunk = Buffer.alloc(12 + data.length)
+  chunk.writeUInt32BE(data.length, 0)
+  chunk.write('tEXt', 4, 'latin1')
+  data.copy(chunk, 8)
+  chunk.writeUInt32BE(crc32(Buffer.concat([Buffer.from('tEXt', 'latin1'), data])), 8 + data.length)
+  return Buffer.concat([png.subarray(0, 33), chunk, png.subarray(33)]) // right after IHDR
+}
+
+test('uploaded media reaches players with no metadata (no answer leak)', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const tagged = pngWithSoftwareTag('Midjourney v7 (AI generated)')
+  expect(tagged.includes('Midjourney')).toBe(true)
+
+  const a = await adminPage(browser, 0)
+  await a.goto('/admin/items')
+  await a.getByRole('button', { name: 'New item' }).click()
+  await a.getByLabel('Caption').fill(`E2E photo ${Date.now()}`)
+  await a.locator('input[type=file]').setInputFiles({ name: 'midjourney-render.png', mimeType: 'image/png', buffer: tagged })
+  await expect(a.getByAltText('Item preview')).toBeVisible({ timeout: 20_000 })
+  await a.getByRole('button', { name: 'Save draft' }).click()
+  await expect(a.getByRole('button', { name: 'New item' })).toBeVisible()
+
+  const { data: item } = await svc.from('items').select('id, media_path, media_blur_path').like('caption', 'E2E photo %').order('created_at', { ascending: false }).limit(1).single()
+  expect(item!.media_path).toMatch(/\/media\.webp$/) // normalized name and type: the filename tells nothing
+  for (const path of [item!.media_path, item!.media_blur_path]) {
+    const { data: blob } = await svc.storage.from('media').download(path!)
+    const bytes = Buffer.from(await blob!.arrayBuffer())
+    expect(bytes.subarray(0, 4).toString('latin1')).toBe('RIFF') // WebP
+    expect(bytes.includes('Midjourney'), path!).toBe(false)
+    expect(bytes.includes('tEXt'), path!).toBe(false)
+  }
+  await svc.storage.from('media').remove([item!.media_path!, item!.media_blur_path!])
 })
 
 test('stats, moderation and daily pages load for an admin', async ({ browser }) => {
