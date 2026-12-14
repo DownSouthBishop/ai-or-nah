@@ -58,7 +58,7 @@ too: https://ai-or-nah-pk0.pages.dev/admin
 
 ## 5. Open the admin console
 
-1. Go to **http://127.0.0.1:5173/admin**
+1. Go to **https://ai-or-nah-pk0.pages.dev/admin** (or **http://127.0.0.1:5173/admin** when running locally)
 2. Enter `caljohnathon@gmail.com`, tap **Send sign-in link**, and open the email on the same computer.
 3. You land on **Items**. Also there: Tells, Daily, Moderation, Stats.
 
@@ -103,7 +103,6 @@ heavy on memory: run the browser suite with `--workers=1` on a laptop.
 - **Spec:** `docs/build-spec.pdf` and the screens in `docs/full-product-canvas.pdf`
 - **Backend contracts:** `docs/BACKEND.md`
 - **Costs and hosting plan:** `docs/ENTITY.md`
-- **Your work list:** GitHub issues #1 to #13, assigned to you
+- **Your work list:** GitHub issues #6 to #13, assigned to you (#1 to #5 are done)
 
-Good first issues: **#3** (admin preview) and **#5** (rem type sizes) need no keys. **#6** and
-**#7** come right after the API keys are set.
+Start with **#9** (content: no keys needed). **#6** and **#7** come right after the API keys are set.

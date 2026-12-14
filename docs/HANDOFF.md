@@ -25,6 +25,16 @@ paid Plus tier ($3.99/month) with history charts.
 | Hosting | Cloudflare Pages project `ai-or-nah` (owner's Cloudflare account) |
 | Admin console | `/admin` on the live app; sign in with your email (magic link). You are an admin |
 | Task list | GitHub issues #6 to #14 (all assigned to you) |
+
+### Signing in to the admin console (your account and admin role already exist)
+
+1. On a computer or your phone, go to **https://ai-or-nah-pk0.pages.dev/admin**
+2. Enter `caljohnathon@gmail.com` and tap **Send sign-in link**.
+3. Open the email on the same device and tap the link (it expires after about an hour; just send a new one).
+4. You land on **Items**. The other pages: Tells, Daily, Moderation, Stats.
+
+Publishing needs two admins: you cannot publish an item you created, so the owner reviews yours and you
+review theirs. The older "You have been invited" email can be ignored if it expired.
 | Setup guide | `docs/ONBOARDING.md` (run locally, play, admin access) |
 | Backend reference | `docs/BACKEND.md`; costs in `docs/ENTITY.md`; deploy and keys in `README.md` |
 
