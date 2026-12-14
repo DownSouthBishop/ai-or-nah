@@ -52,10 +52,9 @@ to return to `127.0.0.1:5173`.
 - Hard mode says "Vault is offline" and Plus says "not open yet" until their API keys are set
   (issues #6 and #7).
 
-**On a phone:** until the app is hosted on a real domain (issue #8), it only runs on your
-computer. You can play on a phone on the same Wi-Fi with `npm run dev -- --host` and the
-computer's network address (for example `http://192.168.1.20:5173`), but email links will not
-work there. A real domain fixes that for everyone.
+**On a phone:** play the live site at **https://ai-or-nah-pk0.pages.dev**. It installs to the
+home screen (Add to Home Screen), and email links work there. The admin console works there
+too: https://ai-or-nah-pk0.pages.dev/admin
 
 ## 5. Open the admin console
 

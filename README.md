@@ -4,6 +4,7 @@ Mobile-first web game: swipe on photos, voice clips and messages, decide AI or r
 learn one verified tell per answer. Behind the game, answers become weighted, opt-in research data.
 
 - Build spec: [`docs/build-spec.pdf`](docs/build-spec.pdf) · Screens: [`docs/full-product-canvas.pdf`](docs/full-product-canvas.pdf)
+- **Live:** https://ai-or-nah-pk0.pages.dev (Cloudflare Pages, free; a custom domain can replace it)
 - **New here? Start with [`docs/ONBOARDING.md`](docs/ONBOARDING.md).**
 - WIG entity brief: [`docs/ENTITY.md`](docs/ENTITY.md) · Backend contracts: [`docs/BACKEND.md`](docs/BACKEND.md)
 
@@ -29,6 +30,17 @@ npm run test:e2e         # Playwright in real Chrome against the dev server + ho
 ```
 
 Tests create anonymous players and sample data. Never point them at a project with real players.
+
+## Deploy the site
+
+```
+npm run build
+npx wrangler pages deploy dist --project-name ai-or-nah --branch main
+```
+
+Run wrangler from a folder outside the repo (pass the full path to `dist`). Inside the repo it
+may try to "configure the project" and half-install itself into node_modules; `npm prune` fixes that.
+Cloudflare Pages serves the app as a single-page app (unknown paths fall back to index.html).
 
 ## Deploy backend changes
 
