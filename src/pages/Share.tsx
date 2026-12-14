@@ -40,7 +40,7 @@ export default function Share() {
   }
 
   const text = result
-    ? `AI or Nah?${result.daily_number ? ` Daily ${result.daily_number}.` : ''} ${result.score}/${result.total}. Beat me.`
+    ? `AI or Nah?${result.daily_number ? ` Daily ${result.daily_number}.` : ''} ${result.score}/${result.total}. Beat me, then see if your mom would catch them.`
     : ''
 
   const send = async (withImage: boolean) => {

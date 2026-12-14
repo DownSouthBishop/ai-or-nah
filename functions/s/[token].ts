@@ -3,7 +3,7 @@
 // Only who shared and their score are public (get_share); the items and answers never appear.
 // ponytail: one brand image (public/og.png) for every share; render a per-round card if previews need more pull.
 const GET_SHARE = 'https://qqhbgjzntveookubeggz.supabase.co/functions/v1/get_share'
-const DESCRIPTION = 'Can you beat it? Ten texts, voices and photos. Two minutes.'
+const DESCRIPTION = 'Scam texts, cloned voices and AI photos. Ten a day, two minutes. Can you tell?'
 
 type Share = { sharer_name: string; score: number; total: number }
 
@@ -24,7 +24,7 @@ export const onRequestGet = async ({ request, params, env }: {
 
   const title = share ? `${share.sharer_name} got ${share.score}/${share.total} on AI or Nah?` : 'AI or Nah? Get harder to scam in two minutes a day'
   const tags = [
-    ['og:type', 'website'], ['og:site_name', 'AI or Nah?'], ['og:title', title], ['og:description', DESCRIPTION],
+    ['og:type', 'website'], ['og:site_name', 'AI or Nah?'], ['og:title', title], ['og:description', share ? `Scam texts, cloned voices and AI photos. Ten a day, two minutes. Can you beat ${share.score}/${share.total}?` : DESCRIPTION],
     ['og:url', url.href], ['og:image', `${url.origin}/og.png`], ['og:image:width', '1200'], ['og:image:height', '630'],
     ['og:image:alt', 'AI or Nah? Get harder to scam.'],
   ].map(([p, c]) => `<meta property="${p}" content="${esc(c)}" />`)

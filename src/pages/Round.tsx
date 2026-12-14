@@ -219,7 +219,11 @@ export default function RoundPage({ kind, token }: { kind: RoundKind; token?: st
             {!first && <ProgressDots total={round.total} current={index} stretch />}
           </header>
           {first && index === 0 && (
-            <SignInButton className="-mt-2 self-end text-sm text-muted underline">Have an account? Sign in</SignInButton>
+            <>
+              <SignInButton className="-mt-2 self-end text-sm text-muted underline">Have an account? Sign in</SignInButton>
+              {/* FTC: about $16B in reported fraud losses for 2025. Update the figure when the FTC publishes a new year. */}
+              <p className="text-[0.9375rem] leading-[1.4] text-muted">Americans reported losing <strong className="text-text">$16 billion</strong> to scams in 2025. Can you tell what is fake?</p>
+            </>
           )}
 
           {scam && (

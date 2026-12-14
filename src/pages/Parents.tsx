@@ -80,7 +80,7 @@ export default function Parents() {
         <h1 ref={heading} tabIndex={-1} className="font-display text-[2.5rem] leading-tight font-extrabold outline-none">
           You spotted {done.score} of {done.total}.
         </h1>
-        <p className="text-xl leading-[1.35] text-muted">Before sending money, call them back on a number you already know.</p>
+        <p className="text-xl leading-[1.35] text-muted">Scammers can copy a family member's voice from a short recording. If a call asks for money, hang up and call them back on a number you already know.</p>
         <div className="mt-auto flex flex-col gap-3">
           <button type="button" onClick={async () => {
             const out = await shareOut({ text: 'A five-question scam check. Take your time.', url: `${location.origin}/parents` })
