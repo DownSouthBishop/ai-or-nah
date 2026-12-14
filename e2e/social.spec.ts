@@ -74,6 +74,48 @@ test('groups: create a group, a second player joins by code', async ({ page, bro
   await expect(other.getByRole('status')).toHaveText('No group with that code.')
 })
 
+test('group board updates live when a member finishes the daily', async ({ page }) => {
+  test.setTimeout(150_000)
+  const { createClient } = await import('@supabase/supabase-js')
+  const { execSync } = await import('node:child_process')
+  const REF = 'qqhbgjzntveookubeggz'
+  const keys = JSON.parse(execSync(`supabase projects api-keys --project-ref ${REF} -o json`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+  const anonKey = keys.find((k: { name: string }) => k.name === 'anon').api_key
+
+  // Record realtime frames so the test proves the push arrived (not a lucky 20s poll).
+  const frames: string[] = []
+  page.on('websocket', (ws) => ws.on('framereceived', (f) => { frames.push(String(f.payload)) }))
+
+  // Watcher: makes a group and keeps its board open.
+  await page.goto('/groups')
+  await page.getByRole('button', { name: 'Start a group' }).click()
+  await page.getByPlaceholder('Dorm 4B').fill('Live Board')
+  await page.getByRole('button', { name: /Make it and share the code/ }).click()
+  await expect(page.getByRole('status')).toHaveText(/Code [A-Z0-9]{6} copied./)
+  const code = (await page.getByRole('status').textContent())!.match(/Code ([A-Z0-9]{6})/)![1]
+  await expect(page.getByText('Nobody here yet. Share your code.')).toBeVisible()
+  await page.waitForTimeout(2000) // let the realtime subscription settle
+
+  // A second player joins and plays today's daily through the API.
+  const b = createClient(`https://${REF}.supabase.co`, anonKey, { auth: { persistSession: false } })
+  await b.auth.signInAnonymously()
+  await b.rpc('join_group', { p_code: code })
+  const { data: round } = await b.functions.invoke('get_round', { body: { kind: 'daily' } })
+  for (const item of round.items) {
+    await b.functions.invoke('submit_swipe', { body: {
+      session_id: round.session_id, item_id: item.id, answer: item.question === 'scam_or_legit' ? 'scam' : 'ai', confidence: 60, latency_ms: 900,
+    } })
+  }
+  await b.functions.invoke('finish_session', { body: { session_id: round.session_id } })
+
+  // The board updates, and the realtime ping is what delivered it.
+  await expect(page.getByRole('list', { name: 'Leaderboard' }).getByText(/\d+\/10/)).toBeVisible({ timeout: 8000 })
+  // Broadcasts arrive in the compact realtime format (event name unquoted), so match loosely.
+  const pushed = frames.filter((f) => f.includes('realtime:group:') && f.includes('finished'))
+  expect(pushed.length, 'finished broadcast received').toBeGreaterThan(0)
+  expect(pushed.join('')).not.toContain('"score"') // the ping carries no scores
+})
+
 test('learn and you: learned tells open a sheet, profile shows rank and stats', async ({ page }) => {
   await playFirst(page)
   await page.goto('/learn')

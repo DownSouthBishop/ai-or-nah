@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Screen, TabBar, Toast, useToast } from '../components/layout'
-import { api, ApiError, type BoardRow, type Group } from '../lib/api'
+import { api, ApiError, supabase, type BoardRow, type Group } from '../lib/api'
 import { track } from '../lib/analytics'
 import { ordinal } from '../lib/format'
 import { shareOut } from '../lib/share'
 
 const FRIENDS = 'friends'
-// ponytail: polls every 20s while the tab is visible; Supabase realtime needs a broadcast
-// channel here because RLS hides other players' sessions. Upgrade if boards feel laggy.
+// Group boards update live: the database pings a private channel when a member finishes
+// (no scores on the wire; we refetch through get_leaderboard). Polling is the fallback, and
+// the only path for the built-in Friends board, which has no channel.
 const POLL_MS = 20_000
 
 export default function Groups() {
@@ -41,7 +42,24 @@ export default function Groups() {
     const load = () => api.getBoard(selected, daily.id).then((b) => alive && setBoard(b)).catch(() => {})
     load()
     const t = setInterval(() => { if (document.visibilityState === 'visible') load() }, POLL_MS)
-    return () => { alive = false; clearInterval(t) }
+    // Private channel: realtime must carry the player's token (not the public key), or the
+    // membership policy silently refuses the subscription. The client was created before the
+    // anonymous sign-in, so hand it the current session first.
+    let channel: ReturnType<typeof supabase.channel> | null = null
+    if (selected !== FRIENDS) {
+      void supabase.realtime.setAuth().then(() => {
+        if (!alive) return
+        channel = supabase
+          .channel(`group:${selected}`, { config: { private: true } })
+          .on('broadcast', { event: 'finished' }, () => load())
+          .subscribe()
+      })
+    }
+    return () => {
+      alive = false
+      clearInterval(t)
+      if (channel) void supabase.removeChannel(channel)
+    }
   }, [selected, daily])
 
   const join = async (e: React.FormEvent) => {
