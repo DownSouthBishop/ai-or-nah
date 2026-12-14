@@ -171,7 +171,11 @@ export const api = {
   // Public: no sign-in, so a link preview or a signed-out friend can read it.
   getShare: async (token: string) => {
     const { data, error } = await supabase.functions.invoke('get_share', { body: { token } })
-    if (error) throw new ApiError('share_not_found', 404)
+    if (error) {
+      // Only a real 404 (or a malformed token, 400) means the link is gone; anything else is worth a retry.
+      const status = (error as { context?: Response }).context?.status ?? 0
+      throw status === 404 || status === 400 ? new ApiError('share_not_found', 404) : new ApiError('network', status)
+    }
     return data as SharedRound
   },
 }

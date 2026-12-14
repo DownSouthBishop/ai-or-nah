@@ -1,24 +1,40 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Wordmark } from '../components/brand'
 import { ChevronRight } from '../components/icons'
 import { Screen } from '../components/layout'
 import { track } from '../lib/analytics'
-import { api, type SharedRound } from '../lib/api'
+import { api, ApiError, type SharedRound } from '../lib/api'
 
 // /s/:token: works signed out, in any browser. Nobody is signed in until they tap Play now.
 export default function SharedLanding() {
   const { token } = useParams()
   const [share, setShare] = useState<SharedRound | null>(null)
-  const [missing, setMissing] = useState(false)
+  const [problem, setProblem] = useState<'missing' | 'failed' | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!token) return
-    track('share_link_open', { token })
-    api.getShare(token).then(setShare).catch(() => setMissing(true))
+    setProblem(null)
+    api.getShare(token).then(setShare).catch((e) => setProblem(e instanceof ApiError && e.code === 'share_not_found' ? 'missing' : 'failed'))
   }, [token])
 
-  if (missing) {
+  useEffect(() => {
+    if (token) track('share_link_open', { token })
+    load()
+  }, [token, load])
+
+  if (problem === 'failed') {
+    return (
+      <Screen className="justify-center gap-5">
+        <Wordmark />
+        <h1 className="font-display text-[2.5rem] leading-none font-extrabold tracking-[-1.5px]">Couldn't load this.</h1>
+        <p className="text-muted">Check your connection and try again.</p>
+        <button type="button" onClick={load} className="flex h-[68px] items-center justify-center rounded-[20px] bg-ai font-display text-2xl font-extrabold text-bg">Try again</button>
+      </Screen>
+    )
+  }
+
+  if (problem === 'missing') {
     return (
       <Screen className="justify-center gap-5">
         <Wordmark />

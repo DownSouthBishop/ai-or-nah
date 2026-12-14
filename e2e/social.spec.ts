@@ -27,6 +27,8 @@ test('friend link: signed-out friend plays the same round and gets a head-to-hea
   const sessionId = await page.evaluate(() => sessionStorage.getItem('aon_first_session'))
   await page.goto(`/share/${sessionId}`)
   await page.getByRole('button', { name: 'Copy link' }).click()
+  // Wait for the app to confirm the copy, or the clipboard may still hold a link from an earlier test.
+  await expect(page.getByRole('status')).toHaveText('Link copied.')
   const link = await page.evaluate(() => navigator.clipboard.readText())
   const path = new URL(link).pathname
   expect(path).toMatch(/^\/s\//)
@@ -160,4 +162,13 @@ test('learn and you: learned tells open a sheet, profile shows rank and stats', 
   await expect(page.getByText('Day streak')).toBeVisible()
   await expect(page.getByRole('img', { name: /Rank ladder/ })).toBeVisible()
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/12-you.png` })
+})
+
+test('a share link that fails to load offers a retry; only a missing link says expired', async ({ page }) => {
+  await page.route('**/functions/v1/get_share', (r) => r.abort('internetdisconnected'))
+  await page.goto('/s/nosuchlink123')
+  await expect(page.getByRole('heading', { name: "Couldn't load this." })).toBeVisible()
+  await page.unroute('**/functions/v1/get_share')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'That link has expired.' })).toBeVisible()
 })
