@@ -82,6 +82,14 @@ Then sign in at `/admin` with a magic link. Publishing an item needs a second ad
 - Custom SMTP for auth emails; switch the Supabase org to Pro; set `APP_URL` and the site URL.
 - Legal review of privacy policy, terms, 18+ gate and data opt-in wording.
 
+## Scam Night (host mode and kit)
+
+A host opens `/host` on a TV or projector; the room joins at `/join` with a 6-letter code and votes on
+phones. A clicker or Space/Right arrow moves it on. Eight items (3 text, 3 voice, 2 photo); answers and
+tells reach phones only at the reveal (`live` edge function, realtime ping on `live:<id>`).
+Hosting needs a host pass, Plus, or admin. Organisations ask for the kit at `/kit` (enquiries land in
+Admin → Sales); after payment, grant the pass in Admin → Sales. Printables: `/kit/script`, `/kit/card`.
+
 ## Daily reminder
 
 An hourly job (`send-reminders`) sends at most one push a day, at each player's usual start hour

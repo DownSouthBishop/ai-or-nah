@@ -251,3 +251,75 @@ run('daily reminder (web push)', { timeout: 60_000 }, () => {
     expect(again).not.toContain(due.endpoint)
   })
 })
+
+run('host mode (Scam Night)', { timeout: 90_000 }, () => {
+  const live = async (c: SupabaseClient, body: object) => {
+    const { data, error } = await c.functions.invoke('live', { body })
+    const ctx = (error as { context?: Response } | null)?.context
+    return { data, error: error ? (ctx ? (await ctx.json()).error : error.message) : null }
+  }
+
+  it('hosting needs a host pass, Plus or admin', async () => {
+    const p = await anonPlayer()
+    expect((await live(p, { action: 'create' })).error).toBe('host_pass_required')
+  })
+
+  it('phones never see the answer before the reveal; votes, reveal and scores work; only the host advances', async () => {
+    const svc = createClient(URL!, SERVICE!, opts)
+    const host = await anonPlayer()
+    const hostId = (await host.auth.getUser()).data.user!.id
+    await svc.from('players').update({ host_until: new Date(Date.now() + 86_400_000).toISOString() }).eq('id', hostId)
+    const created = await live(host, { action: 'create' })
+    expect(created.error).toBeNull()
+    const { id, code } = created.data
+    expect(code).toMatch(/^[A-Z2-9]{6}$/)
+
+    const phone = await anonPlayer()
+    const outsider = await anonPlayer()
+    expect((await live(outsider, { action: 'state', id })).error).toBe('not_in_session')
+    expect((await live(phone, { action: 'join', code: code.toLowerCase() })).data.id).toBe(id)
+    expect((await live(phone, { action: 'advance', id, phase: 'lobby', position: 0 })).error).toBe('host_only')
+
+    await live(host, { action: 'advance', id, phase: 'lobby', position: 0 })
+    await live(host, { action: 'advance', id, phase: 'lobby', position: 0 }) // a double press changes nothing
+    const q = (await live(phone, { action: 'state', id })).data
+    expect(q).toMatchObject({ phase: 'question', position: 0, role: 'player' })
+    expect(q.item).toBeUndefined()
+    const leaked = JSON.stringify(q)
+    for (const k of ['correct_answer', 'tell', 'transcript', 'reveal']) expect(leaked).not.toContain(k)
+    expect((await live(host, { action: 'state', id })).data.item.id).toBeTruthy()
+
+    const answer = q.question.question === 'scam_or_legit' ? 'scam' : 'ai'
+    expect((await live(phone, { action: 'vote', id, answer })).error).toBeNull()
+    expect((await live(phone, { action: 'vote', id, answer: answer === 'ai' ? 'real' : 'legit' })).error).toBeNull() // ignored: first answer stands
+    expect((await live(host, { action: 'state', id })).data.answered).toBe(1)
+
+    await live(host, { action: 'advance', id, phase: 'question', position: 0 })
+    const r = (await live(phone, { action: 'state', id })).data
+    expect(r.phase).toBe('reveal')
+    expect(r.my_answer).toBe(answer)
+    expect(r.reveal.split[answer]).toBe(1)
+    expect(['ai', 'real', 'scam', 'legit']).toContain(r.reveal.correct_answer)
+
+    // Skip to the end and check the score.
+    let s = (await live(host, { action: 'state', id })).data
+    while (s.phase !== 'done') {
+      await live(host, { action: 'advance', id, phase: s.phase, position: s.position })
+      s = (await live(host, { action: 'state', id })).data
+    }
+    const done = (await live(phone, { action: 'state', id })).data
+    expect(done.mine).toEqual({ right: r.reveal.correct_answer === answer ? 1 : 0, total: done.total })
+    expect(done.room.votes).toBe(1)
+    await svc.from('live_sessions').delete().eq('id', id)
+  })
+
+  it('anyone can send a kit enquiry, only admins read them, and only admins can grant passes', async () => {
+    const svc = createClient(URL!, SERVICE!, opts)
+    const p = await anonPlayer()
+    const email = `e2e-lead-${Date.now()}@example.com`
+    expect((await p.from('leads').insert({ name: 'Test', email, audience: 'library' })).error).toBeNull()
+    expect((await p.from('leads').select('id')).data).toEqual([])
+    expect((await p.rpc('admin_grant', { p_email: email, p_kind: 'host', p_days: 30 })).error?.message).toMatch(/admin only/)
+    await svc.from('leads').delete().eq('email', email)
+  })
+})

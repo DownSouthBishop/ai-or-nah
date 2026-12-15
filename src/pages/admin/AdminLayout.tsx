@@ -8,6 +8,7 @@ const NAV = [
   ['/admin/daily', 'Daily'],
   ['/admin/moderation', 'Moderation'],
   ['/admin/stats', 'Stats'],
+  ['/admin/sales', 'Sales'],
 ] as const
 
 // Gate for /admin/*. This only hides the UI; every read and write is enforced by RLS + has_role.

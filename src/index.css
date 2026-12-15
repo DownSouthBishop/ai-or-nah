@@ -122,8 +122,9 @@ body {
   }
 }
 
-/* The admin console is a dense desktop layout, not the phone column. */
-body.admin #root {
+/* The admin console and the Scam Night host screen use the full width, not the phone column. */
+body.admin #root,
+body.wide #root {
   max-width: none;
   border: 0;
 }
@@ -131,6 +132,12 @@ body.admin #root {
 :focus-visible {
   outline: 2px solid var(--ai);
   outline-offset: 2px;
+}
+
+/* Printable kit pages: hide the toolbar, print on white. */
+@media print {
+  .no-print, .skip-link { display: none !important; }
+  #root { max-width: none; border: 0; }
 }
 
 /* Skip link: invisible until focused by keyboard. */

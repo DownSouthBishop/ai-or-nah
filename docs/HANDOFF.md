@@ -51,7 +51,9 @@ review theirs. The older "You have been invited" email can be ignored if it expi
 - Platform: anonymous play with email upgrade, player sign-in on any device (email code: "Have an account?
   Sign in" on the first screen, You page, Settings > Account, plus Sign out), light/dark mode, installable app, offline screen, daily
   reminder push notification, time-zone prompt, text that scales with phone font size, accessibility checks.
-- Tests: 23 unit, 15 backend, 29 browser tests, all passing on December 14.
+- Scam Night: big-screen host mode (`/host`), phones join at `/join`, the kit page (`/kit`) with an enquiry form,
+  a printable host script and fridge card, and Admin → Sales to read enquiries and grant host passes or Plus.
+- Tests: 23 unit, 18 backend, 31 browser tests, all passing on December 15.
 
 ## 4. What is left before launch
 

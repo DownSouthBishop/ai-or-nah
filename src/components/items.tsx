@@ -68,7 +68,7 @@ function VoicePlayer({ item }: { item: RoundItem }) {
           {playing ? <PauseIcon /> : <PlayIcon />}
         </button>
         <span className="text-[0.9375rem] font-medium">{fmt(t)}</span>
-        <span className="ml-auto w-20 text-right text-[0.8125rem] text-muted">Headphones help</span>
+        <span data-solo-hint className="ml-auto w-20 text-right text-[0.8125rem] text-muted">Headphones help</span>
       </div>
       {item.media_url && (
         <audio
@@ -113,7 +113,7 @@ export function ItemBody({ item }: { item: RoundItem }) {
       <div className="flex flex-1 flex-col justify-center gap-[18px] rounded-[28px] bg-surface px-5 py-6">
         <span className="caps">{item.caption ?? 'Voice clip'}</span>
         <VoicePlayer item={item} />
-        <p className="text-[0.8125rem] text-muted">The transcript appears after you answer.</p>
+        <p data-solo-hint className="text-[0.8125rem] text-muted">The transcript appears after you answer.</p>
       </div>
     )
   }

@@ -173,6 +173,11 @@ export default function Home() {
         </Link>
       </div>
 
+      <Link to="/kit" className="flex items-center justify-between gap-3 rounded-[20px] border border-surface-2 px-4 py-3 text-[0.9375rem]">
+        <span><strong>Run a Scam Night</strong> <span className="text-muted">for your group, club or workplace</span></span>
+        <ChevronRight />
+      </Link>
+
       {home.freezes_left > 0 && (
         <p className="flex items-center gap-2.5 text-[0.8125rem] text-muted">
           <FreezeIcon size={18} className="text-ai" />
