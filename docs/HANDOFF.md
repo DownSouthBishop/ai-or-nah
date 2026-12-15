@@ -55,7 +55,7 @@ review theirs. The older "You have been invited" email can be ignored if it expi
   a printable host script and fridge card, and Admin → Sales to read enquiries and grant host passes or Plus.
 - Party Pack ($4.99 a game night): Last One Standing and Teams modes, with names on the screen. Checkout
   works once the Stripe keys are added (#7); until then, grant game nights in Admin → Sales.
-- Tests: 27 unit, 21 backend, 32 browser tests.
+- Tests: 27 unit, 21 backend, 33 browser tests.
 
 ## 4. What is left before launch
 

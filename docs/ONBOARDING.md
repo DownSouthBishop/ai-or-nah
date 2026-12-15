@@ -91,7 +91,7 @@ Dashboard → Edge Functions → Secrets. The README lists each one.
 
 ```
 npm test               # unit rules (23)
-npm run test:e2e       # 32 browser tests in real Chrome against the hosted backend
+npm run test:e2e       # 33 browser tests in real Chrome against the hosted backend
 ```
 
 The backend suite needs keys in the environment; see `tests/backend.test.ts`. Tests create
