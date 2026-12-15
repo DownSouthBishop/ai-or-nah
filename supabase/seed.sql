@@ -10,10 +10,10 @@ insert into tells (slug, name, explanation, action_text) values
   ('hands-ears', 'Odd hands', 'Hands and ears that do not add up.', 'Count fingers and check ear shapes.'),
   ('even-pacing', 'Flat emotion', 'Unnaturally even pacing with no breaths.', 'Listen for breaths and restarts.'),
   ('perfect-grammar', 'Too polished', 'Perfect grammar from someone who never writes that way.', 'Compare with how they usually write.'),
-  ('deadline', 'Odd timing', 'A deadline that makes you act before you think.', 'Slow down. Real deadlines survive a phone call.'),
+  ('deadline', 'Pressure deadline', 'A deadline that makes you act before you think.', 'Slow down. Real deadlines survive a phone call.'),
   ('payment-ask', 'Payment ask', 'Payment by gift card, crypto or transfer.', 'Nobody legitimate asks for gift cards.'),
-  ('no-callback', 'Voice glitch', 'A caller who will not let you hang up and call back.', 'Hang up anyway and call back.'),
-  ('edit-not-ai', 'Blurry edges', 'Editing is not the same as AI.', 'Filters and retouching do not make a photo fake.');
+  ('no-callback', 'Won''t let you call back', 'A caller who will not let you hang up and call back.', 'Hang up anyway and call back.'),
+  ('edit-not-ai', 'Edited, not AI', 'Editing is not the same as AI.', 'Filters and retouching do not make a photo fake.');
 
 with t as (select slug, id from tells),
 seed (n, type, question, text_body, caption, transcript, answer, tell_slug, difficulty) as (values
