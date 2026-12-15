@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Wordmark } from '../components/brand'
+import { ChevronLeft } from '../components/icons'
 import { CrowdBar, type Answer } from '../components/game'
 import { ItemBody, questionFor } from '../components/items'
 import { api, ApiError, ensureSession, supabase } from '../lib/api'
@@ -71,7 +72,8 @@ function HostStart() {
   const party = MODES.find((m) => m.mode === mode)!.party
 
   return (
-    <main id="main" tabIndex={-1} data-theme="ink" className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg px-6 py-10 text-text outline-none">
+    <main id="main" tabIndex={-1} data-theme="ink" className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg px-6 py-10 text-text outline-none">
+      <Link to="/home" aria-label="Back to home" className="absolute top-6 left-6 flex size-11 shrink-0 items-center justify-center rounded-full bg-surface"><ChevronLeft /></Link>
       <Wordmark />
       <h1 className="text-center font-display text-[3.25rem] leading-none font-extrabold tracking-[-2px]">Host a game</h1>
       <p className="max-w-xl text-center text-xl text-muted">Put this page on a TV or projector. Everyone joins on their phone and votes. Eight items, about 20 minutes.</p>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AgeGate } from '../components/age-gate'
 import { Wordmark } from '../components/brand'
+import { ChevronLeft } from '../components/icons'
 import type { Answer } from '../components/game'
 import { questionFor } from '../components/items'
 import { Screen } from '../components/layout'
@@ -38,7 +39,7 @@ function EnterCode() {
   }
   return (
     <Screen className="justify-center gap-6">
-      <Wordmark />
+      <header className="flex items-center gap-3"><Link to="/home" aria-label="Back to home" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface"><ChevronLeft /></Link><Wordmark /></header>
       <h1 className="font-display text-[2.5rem] leading-none font-extrabold tracking-[-1.5px]">Join a Scam Night</h1>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-2 text-base font-semibold">Code on the screen

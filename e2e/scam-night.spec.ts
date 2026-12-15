@@ -15,6 +15,7 @@ test('host mode: the room joins by code, votes on phones, and the screen reveals
 
   // Without a pass, hosting points to the kit.
   await tv.goto('/host')
+  await expect(tv.getByRole('link', { name: 'Back to home' })).toBeVisible()
   await tv.getByRole('button', { name: 'Start the game' }).click()
   await expect(tv.getByRole('alert')).toContainText('Hosting Scam Night needs Plus, a game night or the kit', { timeout: 20_000 }) // first call: sign-in + a cold function
 
@@ -30,6 +31,7 @@ test('host mode: the room joins by code, votes on phones, and the screen reveals
 
     const phone = await (await browser.newContext({ baseURL: 'http://127.0.0.1:5173', storageState: ADULT, viewport: { width: 412, height: 915 } })).newPage()
     await phone.goto('/join')
+    await expect(phone.getByRole('link', { name: 'Back to home' })).toBeVisible()
     await phone.getByLabel('Code on the screen').fill(code.toLowerCase())
     await phone.getByRole('button', { name: 'Join' }).click()
     await expect(phone.getByRole('heading', { name: "You're in." })).toBeVisible()
