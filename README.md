@@ -90,6 +90,14 @@ tells reach phones only at the reveal (`live` edge function, realtime ping on `l
 Hosting needs a host pass, Plus, or admin. Organisations ask for the kit at `/kit` (enquiries land in
 Admin → Sales); after payment, grant the pass in Admin → Sales. Printables: `/kit/script`, `/kit/card`.
 
+**Party Pack** ($4.99 per game night, one-time Stripe checkout): unlocks the party modes for one game.
+*Last One Standing* (a wrong or missing answer puts you out; if everyone left misses, all stay in) and
+*Teams* (2-4 colour teams, split in turn as people join). Phones can give a name for the screen; a short
+blocklist drops rude names and the host can remove any name. The kit (host pass) and admins include the
+party modes; Plus covers classic Scam Night only. The webhook credits one game night per paid checkout
+(`party_purchases` makes retries safe); admins can also grant game nights in Admin → Sales.
+Optional secret: `PARTY_PRICE_CENTS` (default 499).
+
 ## Daily reminder
 
 An hourly job (`send-reminders`) sends at most one push a day, at each player's usual start hour

@@ -23,7 +23,8 @@ export default function Sales() {
     setMsg('')
     const { data, error } = await supabase.rpc('admin_grant', { p_email: g.email.trim(), p_kind: g.kind, p_days: Number(g.days) })
     setBusy(false)
-    setMsg(error ? error.message : `${g.kind === 'host' ? 'Host pass' : 'Plus'} for ${g.email.trim()} now runs until ${new Date(data as string).toLocaleDateString()}.`)
+    setMsg(error ? error.message : g.kind === 'party' ? `Added ${g.days} game night(s) for ${g.email.trim()}.`
+      : `${g.kind === 'host' ? 'Host pass' : 'Plus'} for ${g.email.trim()} now runs until ${new Date(data as string).toLocaleDateString()}.`)
   }
 
   return (
@@ -41,9 +42,10 @@ export default function Sales() {
             <select className={input} value={g.kind} onChange={(e) => setG({ ...g, kind: e.target.value })}>
               <option value="host">Host pass (Scam Night kit)</option>
               <option value="plus">Plus</option>
+              <option value="party">Party Pack game nights</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">Days
+          <label className="flex flex-col gap-1 text-xs text-muted">{g.kind === 'party' ? 'Game nights' : 'Days'}
             <input required type="number" min={1} max={3660} className={`${input} w-24`} value={g.days} onChange={(e) => setG({ ...g, days: e.target.value })} />
           </label>
           <button disabled={busy} className={btnPrimary}>Grant</button>

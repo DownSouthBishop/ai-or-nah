@@ -53,7 +53,9 @@ review theirs. The older "You have been invited" email can be ignored if it expi
   reminder push notification, time-zone prompt, text that scales with phone font size, accessibility checks.
 - Scam Night: big-screen host mode (`/host`), phones join at `/join`, the kit page (`/kit`) with an enquiry form,
   a printable host script and fridge card, and Admin → Sales to read enquiries and grant host passes or Plus.
-- Tests: 23 unit, 18 backend, 31 browser tests, all passing on December 15.
+- Party Pack ($4.99 a game night): Last One Standing and Teams modes, with names on the screen. Checkout
+  works once the Stripe keys are added (#7); until then, grant game nights in Admin → Sales.
+- Tests: 27 unit, 21 backend, 32 browser tests.
 
 ## 4. What is left before launch
 

@@ -4,6 +4,8 @@ import type { Answer } from '../components/game'
 import { ApiError, ensureSession, supabase, type ItemType, type Question, type RoundItem } from './api'
 
 export type LivePhase = 'lobby' | 'question' | 'reveal' | 'done'
+export type LiveMode = 'classic' | 'elimination' | 'teams'
+export type TeamScore = { team: number; name: string; members: number; right: number; pct: number | null }
 export interface LiveState {
   id: string
   code: string
@@ -12,6 +14,11 @@ export interface LiveState {
   total: number
   players: number
   role: 'host' | 'player'
+  mode: LiveMode
+  teams: number | null
+  roster?: { player_id: string; name: string; team: number | null; hidden: boolean }[] // host only
+  me?: { name: string; team: number | null; alive?: boolean } // phones only
+  standing?: { alive?: number; out_now?: string[]; alive_names?: string[] | null; teams?: TeamScore[] }
   question?: { type: ItemType; question: Question }
   answered?: number
   item?: RoundItem // host only
@@ -39,8 +46,9 @@ async function live<T>(body: object): Promise<T> {
 }
 
 export const liveApi = {
-  create: () => live<{ id: string; code: string }>({ action: 'create' }),
-  join: (code: string) => live<{ id: string }>({ action: 'join', code }),
+  create: (mode: LiveMode = 'classic', teams = 2) => live<{ id: string; code: string }>({ action: 'create', mode, teams }),
+  join: (code: string, nickname?: string) => live<{ id: string }>({ action: 'join', code, nickname }),
+  hide: (id: string, player_id: string) => live<{ ok: true }>({ action: 'hide', id, player_id }),
   state: (id: string) => live<LiveState>({ action: 'state', id }),
   vote: (id: string, answer: Answer) => live<{ ok: true }>({ action: 'vote', id, answer }),
   advance: (s: LiveState) => live<{ ok: true }>({ action: 'advance', id: s.id, phase: s.phase, position: s.position }),
@@ -88,4 +96,7 @@ export function useLiveState(id: string | undefined) {
 }
 
 export const ANSWER_LABEL: Record<Answer, string> = { ai: 'AI', real: 'Real', scam: 'Scam', legit: 'Legit' }
+// Team colours on the big screen and phones (Blue, Orange, Green, Purple).
+export const TEAM_COLOR = ['#6E9BFF', '#FF9650', '#3FB27F', '#A57CFF']
+
 export const answersFor = (q: Question): [Answer, Answer] => (q === 'scam_or_legit' ? ['scam', 'legit'] : ['ai', 'real'])

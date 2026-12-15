@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  // Every answer is a live round trip to the hosted backend; 5s (the default) flaked on slow responses.
+  expect: { timeout: 10_000 },
   use: {
     ...devices['Pixel 7'],
     channel: 'chrome',

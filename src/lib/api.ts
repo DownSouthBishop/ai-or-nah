@@ -134,7 +134,7 @@ export const api = {
   getHardState: () => rpc<{ cracked: number[]; failed_today: Record<string, number> }>('get_hard_state'),
   hardChat: (level: number, message: string) =>
     call<{ reply: string; success: boolean; attempts_left: number }>('hard_mode_chat', { level, message }),
-  createCheckout: () => call<{ url: string }>('create_checkout', {}),
+  createCheckout: (kind: 'plus' | 'party' = 'plus') => call<{ url: string }>('create_checkout', { kind }),
   account: <T = { plus_until?: string | null; url?: string; deleted?: boolean }>(action: 'restore' | 'delete' | 'portal') =>
     call<T>('account', { action }),
   getSettings: async () => {

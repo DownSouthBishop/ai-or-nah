@@ -15,13 +15,13 @@ test('host mode: the room joins by code, votes on phones, and the screen reveals
 
   // Without a pass, hosting points to the kit.
   await tv.goto('/host')
-  await tv.getByRole('button', { name: 'Start a Scam Night' }).click()
-  await expect(tv.getByRole('alert')).toContainText('Hosting needs a Scam Night kit', { timeout: 20_000 }) // first call: sign-in + a cold function
+  await tv.getByRole('button', { name: 'Start the game' }).click()
+  await expect(tv.getByRole('alert')).toContainText('Hosting Scam Night needs Plus, a game night or the kit', { timeout: 20_000 }) // first call: sign-in + a cold function
 
   const hostId = await tv.evaluate(() => JSON.parse(localStorage.getItem('sb-qqhbgjzntveookubeggz-auth-token')!).user.id)
   await svc.from('players').update({ host_until: new Date(Date.now() + 86_400_000).toISOString() }).eq('id', hostId)
   try {
-    await tv.getByRole('button', { name: 'Start a Scam Night' }).click()
+    await tv.getByRole('button', { name: 'Start the game' }).click()
     await expect(tv).toHaveURL(/\/host\/[0-9a-f-]{36}$/)
     await expect(tv.getByRole('heading', { name: 'Join on your phone' })).toBeVisible()
     const code = (await tv.locator('p[aria-label^="Code"]').textContent())!.trim()
@@ -84,4 +84,68 @@ test('the kit page takes an enquiry, and the printables open', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Scam Night: host script' })).toBeVisible()
   await page.goto('/kit/card')
   await expect(page.getByRole('heading', { name: 'Before you send money' })).toBeVisible()
+})
+
+test('Party Pack: Last One Standing with named phones; a wrong answer goes out; the survivor wins', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const ctx = (w: number, h: number) => browser.newContext({ baseURL: 'http://127.0.0.1:5173', viewport: { width: w, height: h }, storageState: ADULT })
+  const tv = await (await ctx(1366, 768)).newPage()
+  await tv.goto('/host')
+  await tv.locator('label', { hasText: 'Last One Standing' }).click()
+  await expect(tv.getByText(/one game night/)).toBeVisible()
+  await tv.getByRole('button', { name: 'Buy a game night, $4.99' }).click()
+  await expect(tv.getByRole('alert')).toHaveText('Purchases open soon.', { timeout: 20_000 }) // Stripe keys not set yet
+
+  const hostId = await tv.evaluate(() => JSON.parse(localStorage.getItem('sb-qqhbgjzntveookubeggz-auth-token')!).user.id)
+  await svc.from('players').update({ party_credits: 1 }).eq('id', hostId)
+  try {
+    await tv.reload()
+    await tv.locator('label', { hasText: 'Last One Standing' }).click()
+    await expect(tv.getByText(/You have 1 game night/)).toBeVisible()
+    await tv.getByRole('button', { name: 'Start the game' }).click()
+    await expect(tv.getByText('Last One Standing')).toBeVisible()
+    const code = (await tv.locator('p[aria-label^="Code"]').textContent())!.trim()
+    const sessionId = tv.url().split('/').pop()!
+
+    const join = async (name: string) => {
+      const p = await (await ctx(412, 915)).newPage()
+      await p.goto('/join')
+      await p.getByLabel('Code on the screen').fill(code)
+      await p.getByLabel('Your name on the screen (optional)').fill(name)
+      await p.getByRole('button', { name: 'Join' }).click()
+      await expect(p.getByText(`You are ${name}`)).toBeVisible()
+      return p
+    }
+    const ann = await join('Ann')
+    const bea = await join('Bea')
+    await expect(tv.getByRole('list', { name: 'Players' })).toContainText('Bea', { timeout: 10_000 })
+    if (SHOTS) await tv.screenshot({ path: `${SHOTS}/35-party-lobby.png` })
+
+    const { data: sess } = await svc.from('live_sessions').select('item_ids').eq('id', sessionId).single()
+    const flip: Record<string, string> = { AI: 'Real', Real: 'AI', Scam: 'Legit', Legit: 'Scam' }
+    const label: Record<string, string> = { ai: 'AI', real: 'Real', scam: 'Scam', legit: 'Legit' }
+    for (let pos = 0; pos < sess!.item_ids.length; pos++) {
+      await tv.keyboard.press('Space') // start, or next item
+      const { data: a } = await svc.from('item_answers').select('correct_answer').eq('item_id', sess!.item_ids[pos]).single()
+      const right = label[a!.correct_answer]
+      await ann.getByRole('button', { name: right, exact: true }).click({ timeout: 15_000 })
+      if (pos === 0) await bea.getByRole('button', { name: flip[right], exact: true }).click({ timeout: 15_000 })
+      await expect(tv.getByText(pos === 0 ? '2 of 2 answered' : /answered/)).toBeVisible({ timeout: 10_000 })
+      await tv.keyboard.press('Space') // reveal
+      await expect(tv.getByRole('heading', { level: 1 })).toHaveText(/^It was /)
+      if (pos === 0) {
+        await expect(tv.getByRole('status').filter({ hasText: 'Out this round' })).toContainText('Bea')
+        await expect(bea.getByText('You are out. Keep guessing for fun.')).toBeVisible({ timeout: 10_000 })
+        if (SHOTS) await tv.screenshot({ path: `${SHOTS}/36-party-reveal.png` })
+      }
+    }
+    await tv.keyboard.press('Space') // results
+    await expect(tv.getByText('The last one standing')).toBeVisible()
+    await expect(tv.getByRole('heading', { name: 'Ann' })).toBeVisible()
+    await expect(ann.getByText('You are still standing. You win.')).toBeVisible({ timeout: 10_000 })
+    if (SHOTS) await tv.screenshot({ path: `${SHOTS}/37-party-winner.png` })
+  } finally {
+    await svc.from('live_sessions').delete().eq('host_id', hostId)
+    await svc.from('players').update({ party_credits: 0 }).eq('id', hostId)
+  }
 })

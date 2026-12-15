@@ -173,6 +173,10 @@ export default function Home() {
         </Link>
       </div>
 
+      <Link to="/host" className="flex items-center justify-between gap-3 rounded-[20px] border border-surface-2 px-4 py-3 text-[0.9375rem]">
+        <span><strong>Host a game night</strong> <span className="text-muted">on your TV: family, friends, parties</span></span>
+        <ChevronRight />
+      </Link>
       <Link to="/kit" className="flex items-center justify-between gap-3 rounded-[20px] border border-surface-2 px-4 py-3 text-[0.9375rem]">
         <span><strong>Run a Scam Night</strong> <span className="text-muted">for your group, club or workplace</span></span>
         <ChevronRight />

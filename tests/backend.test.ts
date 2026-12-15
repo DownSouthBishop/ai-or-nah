@@ -323,3 +323,84 @@ run('host mode (Scam Night)', { timeout: 90_000 }, () => {
     await svc.from('leads').delete().eq('email', email)
   })
 })
+
+run('Party Pack (game nights, elimination, teams)', { timeout: 120_000 }, () => {
+  const live = async (c: SupabaseClient, body: object) => {
+    const { data, error } = await c.functions.invoke('live', { body })
+    const ctx = (error as { context?: Response } | null)?.context
+    return { data, error: error ? (ctx ? (await ctx.json()).error : error.message) : null }
+  }
+  const idOf = async (c: SupabaseClient) => (await c.auth.getUser()).data.user!.id
+  // Plays one item: each phone answers right or wrong, then the host reveals.
+  const playItem = async (host: SupabaseClient, id: string, phones: [SupabaseClient, boolean][], svc: SupabaseClient) => {
+    const s = (await live(host, { action: 'state', id })).data
+    if (s.phase === 'lobby') await live(host, { action: 'advance', id, phase: 'lobby', position: 0 })
+    const q = (await live(host, { action: 'state', id })).data
+    const { data: sess } = await svc.from('live_sessions').select('item_ids').eq('id', id).single()
+    const { data: ans } = await svc.from('item_answers').select('correct_answer').eq('item_id', sess!.item_ids[q.position]).single()
+    const flip: Record<string, string> = { ai: 'real', real: 'ai', scam: 'legit', legit: 'scam' }
+    for (const [p, right] of phones) await live(p, { action: 'vote', id, answer: right ? ans!.correct_answer : flip[ans!.correct_answer] })
+    await live(host, { action: 'advance', id, phase: 'question', position: q.position })
+  }
+
+  it('party modes cost a game night (spent once per game); Plus alone does not cover them', async () => {
+    const svc = createClient(URL!, SERVICE!, opts)
+    const host = await anonPlayer()
+    await svc.from('players').update({ plus_until: new Date(Date.now() + 86_400_000).toISOString() }).eq('id', await idOf(host))
+    expect((await live(host, { action: 'create', mode: 'elimination' })).error).toBe('game_night_required')
+    expect((await live(host, { action: 'create', mode: 'classic' })).error).toBeNull() // Plus hosts classic for free
+    await svc.from('players').update({ party_credits: 1 }).eq('id', await idOf(host))
+    const made = await live(host, { action: 'create', mode: 'teams', teams: 3 })
+    expect(made.error).toBeNull()
+    const { data: p } = await svc.from('players').select('party_credits').eq('id', await idOf(host)).single()
+    expect(p!.party_credits).toBe(0)
+    expect((await live(host, { action: 'create', mode: 'teams' })).error).toBe('game_night_required')
+    await svc.from('live_sessions').delete().eq('host_id', await idOf(host))
+  })
+
+  it('Last One Standing: wrong answers go out, everyone-missed keeps all in, the host can hide a name', async () => {
+    const svc = createClient(URL!, SERVICE!, opts)
+    const host = await anonPlayer()
+    await svc.from('players').update({ party_credits: 1 }).eq('id', await idOf(host))
+    const { id, code } = (await live(host, { action: 'create', mode: 'elimination' })).data
+    const [a, b, c] = [await anonPlayer(), await anonPlayer(), await anonPlayer()]
+    await live(a, { action: 'join', code, nickname: '  Grandma   Jo ' })
+    await live(b, { action: 'join', code, nickname: 'shithead' })
+    await live(c, { action: 'join', code })
+    const lobby = (await live(host, { action: 'state', id })).data
+    expect(lobby.roster.map((r: { name: string }) => r.name)).toEqual(['Grandma Jo', 'Player 2', 'Player 3'])
+
+    await playItem(host, id, [[a, true], [b, true], [c, false]], svc)
+    let r = (await live(host, { action: 'state', id })).data
+    expect(r.standing).toMatchObject({ alive: 2, out_now: ['Player 3'] })
+    expect((await live(c, { action: 'state', id })).data.me.alive).toBe(false)
+
+    await live(host, { action: 'advance', id, phase: 'reveal', position: 0 })
+    await playItem(host, id, [[a, false], [b, false]], svc) // both still standing miss: both stay
+    r = (await live(host, { action: 'state', id })).data
+    expect(r.standing.alive).toBe(2)
+
+    await live(host, { action: 'hide', id, player_id: await idOf(a) })
+    expect((await live(a, { action: 'hide', id, player_id: await idOf(b) })).error).toBe('host_only')
+    r = (await live(host, { action: 'state', id })).data
+    expect(r.standing.alive_names).toEqual(['Player 1', 'Player 2'])
+    await svc.from('live_sessions').delete().eq('id', id)
+  })
+
+  it('Teams: players are split in turn and team scores count revealed items only', async () => {
+    const svc = createClient(URL!, SERVICE!, opts)
+    const host = await anonPlayer()
+    await svc.from('players').update({ party_credits: 1 }).eq('id', await idOf(host))
+    const { id, code } = (await live(host, { action: 'create', mode: 'teams', teams: 2 })).data
+    const [a, b, c] = [await anonPlayer(), await anonPlayer(), await anonPlayer()]
+    for (const p of [a, b, c]) await live(p, { action: 'join', code })
+    expect((await live(b, { action: 'state', id })).data.me.team).toBe(2)
+    await playItem(host, id, [[a, true], [b, false], [c, false]], svc)
+    const t = (await live(host, { action: 'state', id })).data.standing.teams
+    expect(t).toEqual([
+      { team: 1, name: 'Blue', members: 2, right: 1, pct: 50 },
+      { team: 2, name: 'Orange', members: 1, right: 0, pct: 0 },
+    ])
+    await svc.from('live_sessions').delete().eq('id', id)
+  })
+})

@@ -67,6 +67,7 @@ export default function Kit() {
         <ul className="flex flex-col gap-2 text-[0.9375rem] leading-[1.45]">
           <li>· Unlimited Scam Nights for a year, with new items each time</li>
           <li>· The host screen, with live voting and the room's results</li>
+          <li>· The party modes too: Last One Standing and Teams</li>
           <li>· A printable host script: what to say at every step</li>
           <li>· Printable fridge cards for everyone to take home</li>
         </ul>

@@ -28,7 +28,7 @@ function Script() {
           <li>☐ Connect a laptop to the TV or projector and open <strong>ai-or-nah-pk0.pages.dev/host</strong>. Sign in with the email your kit is on.</li>
           <li>☐ Turn the volume up: some items are voice clips.</li>
           <li>☐ Check the room's Wi-Fi works on a phone, and write the Wi-Fi name and password on a board.</li>
-          <li>☐ Press <strong>Start a Scam Night</strong>. A 6-letter code appears. Leave it on screen.</li>
+          <li>☐ Choose a game and press <strong>Start the game</strong>. A 6-letter code appears. Leave it on screen.</li>
         </ul>
       </section>
 
