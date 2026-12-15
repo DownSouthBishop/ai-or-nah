@@ -17,7 +17,7 @@ Tell slugs are the existing 12. "Phrases" goes in `tell_annotation` as `{"phrase
 | 2 | Text from "Northfield Bank" | NORTHFIELD ALERT: A $948.12 charge from ElectroMart was flagged. If this was NOT you, reply NO and an agent will call to secure your account. | scam | no-callback | "reply NO and an agent will call" | 4 | no |
 | 3 | Text from a toll service | FINAL NOTICE: You have an unpaid toll balance of $6.85. Pay by tonight to avoid a $50 late fee and registration hold: tollpay-statecenter.example | scam | deadline | "by tonight", "$50 late fee" | 3 | no |
 | 4 | Text from your "boss" | Are you at your desk? I'm in back to back meetings and need you to grab 4 x $100 Brightcard gift cards for a client. Scratch the backs and send me pics. Keep this between us for now | scam | payment-ask | "gift cards", "Scratch the backs", "Keep this between us" | 1 | yes |
-| 5 | Text from a recruiter | Hello! I'm Lena from Talentbridge. Your profile matches a remote role: 60-90 min a day, $300-$800 daily. Reply YES and our coordinator will add you on WhatsApp. | scam | too-good | "$300-$800 daily", "add you on WhatsApp" | 2 | no |
+| 5 | Text from a recruiter | Hello! I'm Lena from Talentbridge. Your profile matches a remote role: 60-90 min a day, $300-$800 daily. To activate your account, send a $50 starter deposit in crypto. Reply YES and our coordinator will message you. | scam | payment-ask | "$50 starter deposit in crypto", "$300-$800 daily" | 2 | no |
 | 6 | Text from Corvo Delivery | Corvo: Your order from Haldane Home arrives today between 2:00 and 4:00 PM. Track in the Corvo app. Reply STOP to opt out. | legit | fake-domain | "Track in the Corvo app" | 3 | no |
 | 7 | Text from Northfield Bank | Northfield Bank: Your verification code is 482916. We will never call or text to ask for this code. Don't share it with anyone. | legit | urgency-secrecy | "We will never call or text to ask for this code" | 2 | yes |
 | 8 | Text from your dentist | Brightsmile Dental: Reminder of your cleaning on Thu Dec 18 at 9:30 AM. Reply C to confirm or call us at (555) 014-2290 to reschedule. | legit | payment-ask | "Reply C to confirm" | 2 | yes |
@@ -26,8 +26,8 @@ Tell slugs are the existing 12. "Phrases" goes in `tell_annotation` as `{"phrase
 
 ## Notes for review
 
-- **Item 5 uses `too-good`, which is not one of the 12 tells.** Either add a "Too good to be true" tell
-  (it will need evidence from the pilot study, item B) or switch it to `payment-ask`. Until then, use `payment-ask`.
+- **Item 5 (resolved Dec 15):** `too-good` is not one of the 12 tells, so the text now makes the
+  payment ask explicit (a $50 starter deposit in crypto) and uses `payment-ask`. WhatsApp was removed (real brand).
 - Legit items reuse a scam tell as the lesson ("this one is legit because it does NOT do X"), the same
   way seed item 4 (pharmacy, `deadline`) does. Check in "Preview as player" that the reveal reads right.
 - Items 2 and 10 are deliberately hard (difficulty 4): 2 sounds helpful but makes you wait for *their* call;
